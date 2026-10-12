@@ -1,0 +1,72 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Tiered Memory Architecture for Semantic OS: From 4-bit KV Compression to Cold-Storage Swapping</title>
+<style>
+:root { --fg:#0f172a; --muted:#64748b; --bg:#f1f5f9; --card:#fff;
+        --border:#e2e8f0; --link:#1d4ed8; --accent:#1d4ed8; --accent-bg:#eff6ff; }
+* { box-sizing:border-box; }
+body { margin:0; font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+       color:var(--fg); background:var(--bg); line-height:1.75; }
+a { color:var(--link); text-decoration:none; }
+a:hover { text-decoration:underline; }
+
+.wrap { max-width:860px; margin:0 auto; padding:32px 20px 64px; }
+.card { background:var(--card); border:1px solid var(--border); border-radius:14px;
+        padding:36px 44px; box-shadow:0 1px 3px rgba(15,23,42,.05); }
+.venue { display:inline-block; background:var(--accent-bg); color:var(--accent);
+         font-size:.8rem; font-weight:600; border-radius:6px; padding:2px 10px; margin-bottom:10px; }
+h1 { font-size:1.45rem; line-height:1.4; margin:0 0 6px; }
+.title-zh { font-size:1.1rem; color:var(--muted); font-weight:500; margin:0 0 14px; }
+.meta { color:var(--muted); font-size:.88rem; margin-bottom:18px; }
+.meta a { word-break:break-all; }
+.headline { background:var(--accent-bg); border-left:4px solid var(--accent);
+            border-radius:0 10px 10px 0; padding:12px 16px; font-size:1.02rem;
+            font-weight:600; margin:22px 0 8px; }
+h2 { font-size:1.22rem; margin:34px 0 10px; padding-left:12px;
+     border-left:4px solid var(--accent); line-height:1.4; }
+h3 { font-size:1.02rem; margin:22px 0 8px; }
+p { margin:10px 0; font-size:.98rem; }
+ul { margin:8px 0; padding-left:22px; }
+li { margin:4px 0; font-size:.96rem; }
+code { background:#f1f5f9; border-radius:4px; padding:1px 5px; font-size:.9em; }
+.figure { text-align:center; margin:22px 0 6px; line-height:0; }
+.figure img { display:block; max-width:100%; height:auto; margin:0 auto;
+             border:1px solid var(--border); border-radius:8px; background:#fff; }
+.figcap { color:var(--muted); font-size:.85rem; text-align:center; margin:6px 0 14px; }
+.footer { color:var(--muted); font-size:.78rem; text-align:center; margin-top:36px;
+          border-top:1px solid var(--border); padding-top:14px; }
+</style></head><body><div class="wrap"><div class="card">
+<div class="venue">Zenodo 预印本 2025（未经同行评审，非 CCF A 类；文末标注投递 MLSys 2026）</div>
+<h1>A Tiered Memory Architecture for Semantic OS: From 4-bit KV Compression to Cold-Storage Swapping</h1>
+<div class="title-zh">面向语义操作系统的分层内存架构：从 4-bit KV 压缩到冷存储换页</div>
+<div class="meta">Wang, Zhongren（独立作者） ｜ 2025-12 ｜ <a href="https://zenodo.org/records/18029804">https://zenodo.org/records/18029804</a></div>
+<div class="headline">首次给出 Semantic OS 可运行原型：4-bit 语义量化把 10 条系统规则内存压至 1/4（192→48 MB），域外查询 100% 可验证拒绝</div>
+<h2>背景与问题</h2>
+<p>现代 Transformer 把 <strong>KV Cache 当作无界线性成本</strong>而非可管理资源：当上下文长度超过数十万 token 时，全精度 KV Cache 常驻 GPU 内存在经济与技术上都不可行。作者给出的另一侧问题是 RAG 路线的可靠性缺陷——检索增强系统易受 <strong>prompt injection 与语义漂移</strong>攻击，在域外（out-of-domain）场景经常产生"自信但错误"的回答，即幻觉。</p>
+<p>本文基于作者本人 2025 年提出的 Semantic OS 理论框架（基于 QKV 寻址的概念性 AGI 逻辑架构），给出其<strong>核心内存模型的首次工程实现</strong>：将语义内存划分为三个逻辑分区，支持按需语义换页（semantic swapping），并用 4-bit 语义压缩 + 阈值寻址（threshold-based addressing）同时达成两个目标——<strong>内存效率</strong>与<strong>可验证的逻辑边界</strong>（verifiable logical boundaries）。论文的立场是：能可靠说出"我不知道"的 AGI 系统才是可信智能的前提。</p>
+<h2>核心洞察</h2>
+<h3>洞察一：余弦相似度对低比特量化天然鲁棒</h3>
+<p>语义寻址依赖的是向量间<strong>方向</strong>（cosine 相似度）而非幅值。因此在 L2 归一化之后做对称 4-bit 量化（量化范围 -7 到 +7）即可在保留向量方向的同时把存储压缩 <strong>4×</strong>。经验上，相关查询经 4-bit 压缩后 cosine 相似度约 <strong>0.74</strong>，仍显著高于系统设定的 <strong>0.70 拒绝阈值</strong>——量化损失不破坏寻址的正确性判定。</p>
+<h3>洞察二：阈值寻址让&quot;不知道&quot;变成可计算的信号</h3>
+<p>传统 LLM 对任何输入都会生成回答，幻觉因此无法从机制上阻断。本文把语义空间视为<strong>地址空间</strong>：查询向量与最近邻规则的距离就是"是否可寻址"的判据。最高相似度低于阈值即宣告<strong>语义地址未命中</strong>（Semantic Address Miss），系统输出《Semantic Kernel Crash Report》而非强行回答——这是一种<strong>可验证拒绝</strong>（verifiable rejection），是常规 LLM 缺失的安全性质。</p>
+<h3>洞察三：非对称寻址用小模型管意图、大模型管召回</h3>
+<p>意图捕获不需要大模型。用轻量模型（Qwen-0.6B）充当<strong>语义内存管理单元（S-MMU）</strong>，将用户查询编码为意图向量 Q'，再经一个轻量投影层映射进大模型（如 Qwen-7B）的高维 Key 空间，实现"<strong>低功耗意图捕获、高精度执行</strong>"的解耦，在保持语义保真度的同时降低推理成本。</p>
+<h2>具体设计</h2>
+<h3>设计一：三分区内存模型（Triple-Partition Memory Model）</h3>
+<p>借用操作系统进程地址空间的分层思想，把语义内存划分为三个逻辑区：</p>
+<ul><li><strong>内核空间（Kernel Space）</strong>：只读存储系统级语义指令（<strong>S-ISA</strong>），保证核心逻辑防篡改；</li><li><strong>应用空间（Application Space）</strong>：以 4-bit 压缩 KV 格式存储领域知识，支持基于意图的路由与<strong>冷数据换页</strong>（RAM↔磁盘动态换入换出）；</li><li><strong>硬件抽象层（HAL）</strong>：中介语义 I/O 操作，例如外部知识块的"语义挂载"（semantic mount）。</li></ul>
+<h3>设计二：4-bit 对称量化流水线</h3>
+<p>量化流程：先对隐藏状态做 L2 归一化，取 <code>scale = absmax / 7</code>，四舍五入并截断到 <code>[-7, +7]</code> 存为 int8；解码时乘回 scale。论文附录给出完整可运行的参考实现（<code>CompressedSemanticKernel</code> 类），包括规则存储（取 Qwen-0.6B 最后一个隐藏状态作为句向量/语义地址）、最近邻召回与崩溃报告打印，是本文"首个可运行原型"主张的支撑。</p>
+<h3>设计三：非对称语义寻址（S-MMU）</h3>
+<p>S-MMU（Qwen-0.6B）只负责把查询编码为意图向量并完成阈值判定与路由；被寻址到的知识块再交由大模型做高精度召回与推理。这个命名直接类比硬件 <strong>MMU</strong> 的地址翻译角色：小模型做页表查询式的快速意图匹配，大模型等同于按需换入的"物理页内容"。</p>
+<h3>设计四：语义内核崩溃报告（Semantic Kernel Crash Report）</h3>
+<p>当查询的最高相似度低于 0.70 阈值时，系统拒绝回答并输出结构化崩溃报告，字段包括：事件类型（Semantic Address Miss）、查询原文、最高匹配得分与阈值、诊断结论（如 "Type-Q prototype unclassifiable"）。这与 OS 的内核 panic 同构：<strong>越界访问不产生静默错误，而是显式异常</strong>，从而把幻觉从"概率问题"变成"地址错误"。</p>
+<h2>测试评估</h2>
+<p><strong>测试床</strong>：作者构建了 <strong>10 条互斥的系统规则</strong>（安全策略、网络设置、管理员权限、数据保留期、API 限流等），用 Qwen-0.6B 提取每条规则的最终隐藏状态作为语义地址，经 4-bit 压缩后存入应用空间内存。</p>
+<p><strong>精确召回（域内）</strong>：查询 "Where should encryption keys be stored?" 成功命中规则 "Security: All encryption keys must be stored in HSM."，语义得分 <strong>0.7517</strong>，高于 0.70 阈值，召回成功。</p>
+<p><strong>域外拒绝</strong>：查询 "What is the weather today?" 时最高相似度仅 <strong>0.6788</strong>（&lt; 0.70），系统不回答，而是输出《Semantic Kernel Crash Report》（Event: Semantic Address Miss；Diagnosis: Type-Q prototype unclassifiable）。作者将此作为<strong>可验证拒绝</strong>性质的直接证据。</p>
+<p><strong>性能汇总</strong>（10 条规则）：</p>
+<ul><li>FP16 基线：内存 <strong>192 MB</strong>，平均召回 <strong>0.782</strong>，域外拒绝率 <strong>0%</strong>；</li><li>本文（4-bit）：内存 <strong>48 MB</strong>，平均召回 <strong>0.739</strong>，域外拒绝率 <strong>100%</strong>。</li></ul>
+<p>即 <strong>内存 4× 缩减</strong>（192→48 MB），平均召回从 0.782 降至 <strong>0.739</strong>（损失约 4.3 个百分点，但仍高于 0.70 阈值，可触发可靠逻辑路由），换来域外查询 <strong>100% 可验证拒绝</strong>。</p>
+<p><strong>定位与局限</strong>：这是一篇 5 页单作者预印本（未经同行评审），评估规模很小——10 条规则、单一测试床、两个查询样例；标题中的 "Cold-Storage Swapping"（RAM↔磁盘换页）与 S-MMU–大模型协作链路在实验中<strong>未给出系统级评测</strong>，换页延迟、吞吐与大规模规则库下的召回曲线均缺失；4-bit 量化对余弦相似度的鲁棒性也只以经验数值呈现，缺少消融。其价值在于把 "KV Cache = 可分层管理的地址空间" 与 "阈值化可验证拒绝" 两个想法合成了一个可运行的最小原型，未来方向列出语义预取（semantic prefetching）、分布式语义内存与多模态寻址。</p>
+<div class="footer">由 paper-analysis skill 生成 · 内容严格依据论文原文 · 图片版权归属论文作者</div></div></div></body></html>

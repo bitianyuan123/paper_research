@@ -27,9 +27,9 @@ papers/<venue>/<year>/<slug>/
 | --- | --- | --- |
 | A. 稀疏注意力与选择性 KV 管理 | 稀疏注意力 · top-k 选择 · 层级 KV 缓存 · 熵引导压缩预算 | 4 |
 | B. CXL / PIM 分解式内存架构 | CXL 交换机 · PIM 近存计算 · 内存池化 · DAX/mmap · 光互连 | 4 |
-| C. 主机-设备分层缓存与 KV 卸载 | 零拷贝 · KV offload · NVLink-C2C · LRU 热缓存 · 语义分页 · SLO 调度 | 5 |
+| C. 主机-设备分层缓存与 KV 卸载 | 零拷贝 · KV offload · NVLink-C2C · LRU 热缓存 · 语义分页 · SLO 调度 | 6 |
 | D. 异构内存架构与设计空间探索 | NPU 设计空间探索 · MOBO · PD 分解 · 3D-SRAM/HBF · 异构调度 | 1 |
-| E. KV Cache 量化 | low-bit KV · Tensor Core · mpGEMM · 布局自诱导 | 1 |
+| E. KV Cache 量化 | low-bit KV · Tensor Core · mpGEMM · 布局自诱导 | 2 |
 | F. 综述与分类法 | KV Cache 综述 · 四轴分类法 · 五原型 · RDMA/CXL 互连 | 1 |
 
 ### A. 稀疏注意力与选择性 KV 管理
@@ -59,6 +59,7 @@ papers/<venue>/<year>/<slug>/
 | SuperInfer: SLO-Aware Rotary Scheduling and Memory Management for LLM Inference on Superchips | MLSys 2026 | SLO 感知调度 · 全双工 KV 卸载 · NVLink-C2C | [papers/mlsys/2026/superinfer](papers/mlsys/2026/superinfer) |
 | Semantic Tensor-Aware Paging (STAP): Re-Engineering the Linux Kernel for High-Efficiency Distributed LLM Inference | JSEE 期刊 2026 | Linux 内核 · 语义分页 · 内存回收（vmscan/LRU） | [papers/jsee/2026/stap](papers/jsee/2026/stap) |
 | HiSparse: Scaling Sparse-Attention Decoding with Hierarchical KV Cache Management（跨 A/C） | arXiv 2026 | 层级 KV 缓存 · LRU 热缓存 · 主机内存沉底 | [papers/arxiv/2026/hisparse-hierarchical-kv](papers/arxiv/2026/hisparse-hierarchical-kv) |
+| A Tiered Memory Architecture for Semantic OS: From 4-bit KV Compression to Cold-Storage Swapping（跨 C/E） | Zenodo 预印本 2025 | 语义分层内存 · 冷存储换页 · 阈值寻址 · 可验证拒绝 | [papers/zenodo/2025/semantic-os-tiered-memory](papers/zenodo/2025/semantic-os-tiered-memory) |
 
 ### D. 异构内存架构与设计空间探索
 
@@ -71,6 +72,7 @@ papers/<venue>/<year>/<slug>/
 | 论文 | 会议 / 年份 | 归类关键字 | 目录 |
 | --- | --- | --- | --- |
 | BitDecoding: Unlocking Tensor Cores for Long-Context LLMs with Low-Bit KV Cache | HPCA 2026 | KV Cache 量化 · Tensor Core · mpGEMM · 布局自诱导 | [papers/hpca/2026/bitdecoding](papers/hpca/2026/bitdecoding) |
+| A Tiered Memory Architecture for Semantic OS: From 4-bit KV Compression to Cold-Storage Swapping（跨 C/E） | Zenodo 预印本 2025 | 4-bit 对称量化 · 语义地址 · S-MMU | [papers/zenodo/2025/semantic-os-tiered-memory](papers/zenodo/2025/semantic-os-tiered-memory) |
 
 ### F. 综述与分类法
 

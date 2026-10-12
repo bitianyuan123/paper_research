@@ -1,0 +1,56 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[单页汇报] A Tiered Memory Architecture for Semantic OS: From 4-bit KV Compression to Cold-Storage Swapping</title>
+<style>
+:root { --fg:#0f172a; --muted:#64748b; --bg:#f1f5f9; --card:#fff;
+        --border:#e2e8f0; --link:#1d4ed8; --accent:#1d4ed8; --accent-bg:#eff6ff; }
+* { box-sizing:border-box; }
+body { margin:0; font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+       color:var(--fg); background:var(--bg); line-height:1.75; }
+a { color:var(--link); text-decoration:none; }
+a:hover { text-decoration:underline; }
+
+@page { size:A4; margin:0; }
+body { background:#fff; }
+.page { width:210mm; min-height:296mm; margin:0 auto; padding:11mm 12mm;
+        display:flex; flex-direction:column; }
+.op-head { border-bottom:2.5px solid var(--accent); padding-bottom:8px; margin-bottom:10px; }
+.op-venue { font-size:9px; font-weight:700; color:var(--accent); letter-spacing:.08em;
+            text-transform:uppercase; margin-bottom:4px; }
+.op-title { font-size:15.5px; font-weight:700; line-height:1.35; margin:0 0 3px; }
+.op-meta { font-size:8.5px; color:var(--muted); line-height:1.5; word-break:break-all; }
+.op-headline { background:var(--accent-bg); border-radius:6px; padding:7px 10px;
+               font-size:11px; font-weight:600; line-height:1.5; margin:9px 0; }
+.op-grid { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:4px; }
+.op-box { border:1px solid var(--border); border-radius:8px; padding:7px 9px;
+          display:flex; flex-direction:column; }
+.op-box h4 { margin:0 0 4px; font-size:9.5px; color:var(--accent);
+            text-transform:uppercase; letter-spacing:.05em;
+            border-bottom:1px solid var(--border); padding-bottom:3px; }
+.op-box ul { margin:0; padding-left:13px; }
+.op-box li { font-size:9px; line-height:1.55; margin:2.5px 0; }
+.op-box p { margin:0; font-size:9px; line-height:1.55; }
+.op-box-fig { margin-top:auto; padding-top:5px; text-align:center; }
+.op-box-fig img { width:100%; height:auto; max-height:72mm;
+                  border:1px solid var(--border); border-radius:5px; }
+.op-box-figcap { font-size:7.5px; color:var(--muted); margin-top:2px; line-height:1.4;
+                 white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.op-osbar { margin-top:8px; background:var(--accent-bg); border-left:4px solid var(--accent);
+            border-radius:0 8px 8px 0; padding:8px 12px; font-size:9.5px; line-height:1.6; }
+.op-osbar .op-osbar-t { font-weight:700; color:var(--accent); margin-right:6px; }
+@media print { .page { box-shadow:none; } }
+</style></head><body><div class="page">
+<div class="op-head">
+<div class="op-venue">Zenodo 预印本 2025（未经同行评审，非 CCF A 类；文末标注投递 MLSys 2026）</div>
+<div class="op-title">A Tiered Memory Architecture for Semantic OS: From 4-bit KV Compression to Cold-Storage Swapping</div>
+<div class="op-meta">Wang, Zhongren（独立作者） ｜ <a href="https://zenodo.org/records/18029804">https://zenodo.org/records/18029804</a></div>
+</div>
+<div class="op-headline">首次给出 Semantic OS 可运行原型：4-bit 语义量化把 10 条系统规则内存压至 1/4（192→<strong>48 MB</strong>），域外查询 <strong>100%</strong> 可验证拒绝</div>
+<div class="op-grid">
+<div class="op-box"><h4>问题与挑战</h4><p>长上下文下全精度 KV Cache 无界增长拖垮 GPU 内存；RAG 在域外场景"自信地答错"。Semantic OS 需要既省内存、又能可验证拒绝的语义内存管理。</p></div>
+<div class="op-box"><h4>核心洞察</h4><ul><li>余弦相似度只看方向：L2 归一化后 4-bit 对称量化保相似度、省 <strong>4×</strong> 内存</li><li>阈值寻址让"不知道"可计算：相似度低于 0.70 即拒绝而非幻觉</li><li>小模型当 S-MMU 捕获意图，大模型做高精度召回，成本解耦</li></ul></div>
+<div class="op-box"><h4>设计要点</h4><ul><li><b>三分区内存模型</b> — 内核空间只读 S-ISA 防篡改；应用空间存 4-bit KV 并支持冷数据换页；HAL 负责语义挂载</li><li><b>4-bit 语义量化</b> — L2 归一化后对称量化到 [-7,7]，附录附完整可运行实现</li><li><b>非对称语义寻址</b> — Qwen-0.6B 意图向量经投影层映射进 Qwen-7B 高维 Key 空间</li><li><b>Kernel Crash Report</b> — 语义地址未命中即输出结构化崩溃报告，越界不产生静默错误</li></ul></div>
+<div class="op-box"><h4>关键结果</h4><ul><li>内存 192→<strong>48 MB</strong>（<strong>4×</strong>），平均召回 0.782→0.739，仍高于 0.70 阈值</li><li>域内精确召回得分 0.7517，命中 HSM 密钥安全规则</li><li>域外查询最高相似度 0.6788 &lt; 0.70，触发 Semantic Kernel Crash Report，拒绝率 <strong>100%</strong></li></ul></div>
+</div>
+<div class="op-osbar"><span class="op-osbar-t">对 OS 的创新启发</span>把 OS 的地址翻译与页错误思想搬到语义层：MMU 泛化为 S-MMU 语义地址翻译，KV Cache 成为可量化、可换页的地址空间，越界访问产生可验证异常而非静默幻觉——为 OS 级 AI 安全提供了"语义缺页"这一新原语。</div>
+</div></body></html>
