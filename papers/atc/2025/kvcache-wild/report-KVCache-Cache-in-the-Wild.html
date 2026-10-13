@@ -35,6 +35,16 @@ code { background:#f1f5f9; border-radius:4px; padding:1px 5px; font-size:.9em; }
 .figcap { color:var(--muted); font-size:.85rem; text-align:center; margin:6px 0 14px; }
 .footer { color:var(--muted); font-size:.78rem; text-align:center; margin-top:36px;
           border-top:1px solid var(--border); padding-top:14px; }
+
+.figure img, .op-box-fig img { cursor:zoom-in; }
+#lightbox { display:none; position:fixed; inset:0; background:rgba(15,23,42,.82); z-index:99;
+            align-items:center; justify-content:center; flex-direction:column; cursor:zoom-out; }
+#lightbox.on { display:flex; }
+#lightbox img { max-width:96vw; max-height:88vh; width:auto; height:auto; object-fit:contain;
+                background:#fff; border-radius:8px; box-shadow:0 8px 40px rgba(0,0,0,.5); }
+#lightbox .lb-cap { color:#e2e8f0; font-size:.85rem; margin-top:10px; max-width:90vw; text-align:center; }
+#lightbox .lb-hint { color:#94a3b8; font-size:.72rem; margin-top:4px; }
+@media print { #lightbox { display:none !important; } }
 </style></head><body><div class="wrap"><div class="card">
 <div class="venue">USENIX ATC 2025</div>
 <h1>KVCache Cache in the Wild: Characterizing and Optimizing KVCache Cache at a Large Cloud Provider</h1>
@@ -82,4 +92,6 @@ code { background:#f1f5f9; border-radius:4px; padding:1px 5px; font-size:.9em; }
 <p>主要结果：</p>
 <ul><li><strong>命中率</strong>：负载感知策略（WA）较其他基线高 <strong>8.1–23.9%</strong>，较其中最优者仍高 <strong>1.5–3.9%</strong>；缓存容量越大优势越小（大缓存能容忍笨拙策略）；Trace B 上收益有限，因为其 &gt;99% 请求为 1 轮、拟合分布退化为近似 LRU，且所需容量本就小于 GPU HBM。LFU 表现最差——高频访问的块往往早亡，徒增缓存污染，印证了去掉频率项的决策。</li><li><strong>服务性能</strong>：命中率提升转化为 <strong>28.3–41.9% 的 QTTFT（排队时间 + TTFT）降低</strong>。</li><li><strong>消融</strong>（Qwen2-7B，#CPU Cache/HBM=1）：仅用分布拟合（技术①）提升命中 1%，再引入寿命调节（技术③）累计提升 3.4%。</li><li><strong>讨论</strong>：恶意客户端可用大量长相同前缀的请求独占前缀缓存，公平性问题与 FairRide 等方向正交；本文策略作用于单实例内部，扩展到全局缓存层留作未来工作。</li></ul>
 <p>总结与定位：本文是<strong>首个针对一线云厂商生产 LLM 负载的 KV$ 缓存系统级特征化</strong>，其价值不在单点技术而在方法论——先测量真实负载（复用偏斜、类别可预测、寿命短、容量适中），再让测量结果直接驱动缓存组件设计（负载感知驱逐），并指出合成负载（命中率 &gt;80%、多轮主导等假设）与生产现实的系统性偏差（62%/54%、单轮主导）。对操作系统研究而言，它再次验证了"负载特征化 → 策略设计"的经典路径在异构内存层级（GPU HBM/CPU DRAM/SSD）管理上的适用性：请求类别等语义信息可作为缓存管理的 hint，实测寿命与工作集则决定了层级堆叠是否有必要。</p>
-<div class="footer">由 paper-analysis skill 生成 · 内容严格依据论文原文 · 图片版权归属论文作者</div></div></div></body></html>
+<div class="footer">由 paper-analysis skill 生成 · 内容严格依据论文原文 · 图片版权归属论文作者</div></div></div><div id="lightbox" onclick="lbClose()"><img id="lb-img" src="" alt=""><div class="lb-cap" id="lb-cap"></div><div class="lb-hint">点击任意处或按 Esc 关闭 · 原图比例</div></div><script>
+(function(){var capOf=function(im){var p=im.closest(".figure")||im.closest(".op-box-fig");if(!p)return"";var c=p.querySelector(".figcap")||p.querySelector(".op-box-figcap")||p.nextElementSibling;if(c&&c.classList&&(c.classList.contains("figcap")||c.classList.contains("op-box-figcap")))return c.textContent.trim();return "";};document.querySelectorAll(".figure img, .op-box-fig img").forEach(function(im){im.addEventListener("click",function(){var b=document.getElementById("lightbox");document.getElementById("lb-img").src=im.src;document.getElementById("lb-cap").textContent=capOf(im);b.classList.add("on");});});window.lbClose=function(){document.getElementById("lightbox").classList.remove("on");};document.addEventListener("keydown",function(e){if(e.key==="Escape")lbClose();});})();
+</script></body></html>

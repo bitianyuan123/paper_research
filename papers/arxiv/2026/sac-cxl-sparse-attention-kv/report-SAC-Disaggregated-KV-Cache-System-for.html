@@ -35,6 +35,16 @@ code { background:#f1f5f9; border-radius:4px; padding:1px 5px; font-size:.9em; }
 .figcap { color:var(--muted); font-size:.85rem; text-align:center; margin:6px 0 14px; }
 .footer { color:var(--muted); font-size:.78rem; text-align:center; margin-top:36px;
           border-top:1px solid var(--border); padding-top:14px; }
+
+.figure img, .op-box-fig img { cursor:zoom-in; }
+#lightbox { display:none; position:fixed; inset:0; background:rgba(15,23,42,.82); z-index:99;
+            align-items:center; justify-content:center; flex-direction:column; cursor:zoom-out; }
+#lightbox.on { display:flex; }
+#lightbox img { max-width:96vw; max-height:88vh; width:auto; height:auto; object-fit:contain;
+                background:#fff; border-radius:8px; box-shadow:0 8px 40px rgba(0,0,0,.5); }
+#lightbox .lb-cap { color:#e2e8f0; font-size:.85rem; margin-top:10px; max-width:90vw; text-align:center; }
+#lightbox .lb-hint { color:#94a3b8; font-size:.72rem; margin-top:4px; }
+@media print { #lightbox { display:none !important; } }
 </style></head><body><div class="wrap"><div class="card">
 <div class="venue">arXiv preprint（2606.19746）</div>
 <h1>SAC: Disaggregated KV Cache System for Sparse Attention LLMs with CXL</h1>
@@ -83,4 +93,6 @@ code { background:#f1f5f9; border-radius:4px; padding:1px 5px; font-size:.9em; }
 <p><strong>扩展性与上限对比</strong>：并发从 8 扫到 192，SAC 吞吐随并发持续增长，32K/64K/128K 上下文下最高达 RDMA 的 <strong>2.0×/2.5×/3.1×</strong>；RDMA 则迅速进入平台期。对比非分解配置：SAC 接近本地 DRAM 上限；GPU-HBM-only 在低并发更快，但 HBM 容量墙限制了最大 batch，并发一高就被 SAC 反超——印证了低层大容量内存对稀疏注意力高并发服务的必要性。</p>
 <p><strong>消融实验</strong>：设备交织（2 设备 vs 单设备）平均提升解码吞吐 <strong>9.2%</strong>，128K 上下文峰值 <strong>14.2%</strong>；HiSparse 的 device buffer 从 4K 增到 6K 平均吞吐再增 <strong>10.4%</strong>（降低 KV miss 率、减少传输量）。<strong>成本分析</strong>（引 Beluga 数据）：主机接口卡 CXL 适配器 $210 vs ConnectX-7 $1,745；交换机 CXL $5,800 vs RoCE $16,000——折算每 64GB/s 带宽成本 $218.75 vs $800，<strong>省 3.7×</strong>；此外全量 KV 常驻池中还免去了每节点 TB 级本地 DRAM 超配。</p>
 <p><strong>总结与定位</strong>：SAC 的贡献不在于单点优化，而在于完成了一次范式判断：模型稀疏化正把 KV 缓存访问推向细粒度、异构模式，消息语义协议无法满足，LLM 集群将走向内存语义互连、计算与内存节点更紧耦合，CXL 是这一转变的基石（统一 scale-up 协议的出现会进一步强化）。对 OS/异构内存方向的启发在于：当远端内存达到近 DRAM 延迟时，"分解式内存"的软件栈可以大幅简化——DAX 直接映射进 GPU 可寻址空间、元数据内嵌共享内存区以 load/store 同步、调度器做设备感知的流量交织；操作系统需要把这类跨节点共享内存区域作为一等资源来管理（映射、生命周期与多租户复用），而不是沿用网络存储的 RPC 控制面。</p>
-<div class="footer">由 paper-analysis skill 生成 · 内容严格依据论文原文 · 图片版权归属论文作者</div></div></div></body></html>
+<div class="footer">由 paper-analysis skill 生成 · 内容严格依据论文原文 · 图片版权归属论文作者</div></div></div><div id="lightbox" onclick="lbClose()"><img id="lb-img" src="" alt=""><div class="lb-cap" id="lb-cap"></div><div class="lb-hint">点击任意处或按 Esc 关闭 · 原图比例</div></div><script>
+(function(){var capOf=function(im){var p=im.closest(".figure")||im.closest(".op-box-fig");if(!p)return"";var c=p.querySelector(".figcap")||p.querySelector(".op-box-figcap")||p.nextElementSibling;if(c&&c.classList&&(c.classList.contains("figcap")||c.classList.contains("op-box-figcap")))return c.textContent.trim();return "";};document.querySelectorAll(".figure img, .op-box-fig img").forEach(function(im){im.addEventListener("click",function(){var b=document.getElementById("lightbox");document.getElementById("lb-img").src=im.src;document.getElementById("lb-cap").textContent=capOf(im);b.classList.add("on");});});window.lbClose=function(){document.getElementById("lightbox").classList.remove("on");};document.addEventListener("keydown",function(e){if(e.key==="Escape")lbClose();});})();
+</script></body></html>

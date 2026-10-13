@@ -35,6 +35,16 @@ code { background:#f1f5f9; border-radius:4px; padding:1px 5px; font-size:.9em; }
 .figcap { color:var(--muted); font-size:.85rem; text-align:center; margin:6px 0 14px; }
 .footer { color:var(--muted); font-size:.78rem; text-align:center; margin-top:36px;
           border-top:1px solid var(--border); padding-top:14px; }
+
+.figure img, .op-box-fig img { cursor:zoom-in; }
+#lightbox { display:none; position:fixed; inset:0; background:rgba(15,23,42,.82); z-index:99;
+            align-items:center; justify-content:center; flex-direction:column; cursor:zoom-out; }
+#lightbox.on { display:flex; }
+#lightbox img { max-width:96vw; max-height:88vh; width:auto; height:auto; object-fit:contain;
+                background:#fff; border-radius:8px; box-shadow:0 8px 40px rgba(0,0,0,.5); }
+#lightbox .lb-cap { color:#e2e8f0; font-size:.85rem; margin-top:10px; max-width:90vw; text-align:center; }
+#lightbox .lb-hint { color:#94a3b8; font-size:.72rem; margin-top:4px; }
+@media print { #lightbox { display:none !important; } }
 </style></head><body><div class="wrap"><div class="card">
 <div class="venue">FAST 2025（最佳论文）</div>
 <h1>Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving</h1>
@@ -89,4 +99,6 @@ code { background:#f1f5f9; border-radius:4px; padding:1px 5px; font-size:.9em; }
 <div class="figcap">图 8｜真实负载下 TTFT 与 TBT 的 CDF：TTFT 两者几乎持平，TBT 上 vLLM 仅有 57% 请求达标，Mooncake 接近 100%</div>
 <p><strong>过载实验</strong>（8P+8D，2.3 万请求按 2 倍速重放）：被拒请求数从基线策略的 <strong>4,183</strong> 降至 Early Rejection 的 <strong>3,771</strong>，再降至预测式的 <strong>3,589</strong>——早拒省下无效 prefill 算力，负载预测进一步平抑振荡、提升实际承载量。</p>
 <p><strong>总结与定位</strong>：与 Splitwise、DistServe、TetriInfer 等 PD 分离的同期工作相比，Mooncake 的独特之处在于<strong>不是独立的缓存服务，而是把缓存存储与缓存感知调度做成一体</strong>、以 KVCache 为中心贯穿全局调度，直面长上下文与过载两大生产难题；系统基于 vLLM 开源生态构建，平台已支撑 Kimi 的指数级负载增长。作者展望：按带宽/美元衡量可高出一个数量级的异构内存（GDDR/LPDDR）、PIM/混合键合等内存型器件、attention 算子与其他线性算子的进一步分离，以及 KVCache 压缩等正交方向。</p>
-<div class="footer">由 paper-analysis skill 生成 · 内容严格依据论文原文 · 图片版权归属论文作者</div></div></div></body></html>
+<div class="footer">由 paper-analysis skill 生成 · 内容严格依据论文原文 · 图片版权归属论文作者</div></div></div><div id="lightbox" onclick="lbClose()"><img id="lb-img" src="" alt=""><div class="lb-cap" id="lb-cap"></div><div class="lb-hint">点击任意处或按 Esc 关闭 · 原图比例</div></div><script>
+(function(){var capOf=function(im){var p=im.closest(".figure")||im.closest(".op-box-fig");if(!p)return"";var c=p.querySelector(".figcap")||p.querySelector(".op-box-figcap")||p.nextElementSibling;if(c&&c.classList&&(c.classList.contains("figcap")||c.classList.contains("op-box-figcap")))return c.textContent.trim();return "";};document.querySelectorAll(".figure img, .op-box-fig img").forEach(function(im){im.addEventListener("click",function(){var b=document.getElementById("lightbox");document.getElementById("lb-img").src=im.src;document.getElementById("lb-cap").textContent=capOf(im);b.classList.add("on");});});window.lbClose=function(){document.getElementById("lightbox").classList.remove("on");};document.addEventListener("keydown",function(e){if(e.key==="Escape")lbClose();});})();
+</script></body></html>

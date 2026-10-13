@@ -35,6 +35,16 @@ code { background:#f1f5f9; border-radius:4px; padding:1px 5px; font-size:.9em; }
 .figcap { color:var(--muted); font-size:.85rem; text-align:center; margin:6px 0 14px; }
 .footer { color:var(--muted); font-size:.78rem; text-align:center; margin-top:36px;
           border-top:1px solid var(--border); padding-top:14px; }
+
+.figure img, .op-box-fig img { cursor:zoom-in; }
+#lightbox { display:none; position:fixed; inset:0; background:rgba(15,23,42,.82); z-index:99;
+            align-items:center; justify-content:center; flex-direction:column; cursor:zoom-out; }
+#lightbox.on { display:flex; }
+#lightbox img { max-width:96vw; max-height:88vh; width:auto; height:auto; object-fit:contain;
+                background:#fff; border-radius:8px; box-shadow:0 8px 40px rgba(0,0,0,.5); }
+#lightbox .lb-cap { color:#e2e8f0; font-size:.85rem; margin-top:10px; max-width:90vw; text-align:center; }
+#lightbox .lb-hint { color:#94a3b8; font-size:.72rem; margin-top:4px; }
+@media print { #lightbox { display:none !important; } }
 </style></head><body><div class="wrap"><div class="card">
 <div class="venue">JSEE 期刊（Journal of Systems Engineering and Electronics, Vol.36 Issue 5）2026</div>
 <h1>Semantic Tensor-Aware Paging (STAP): Re-Engineering the Linux Kernel for High-Efficiency Distributed LLM Inference</h1>
@@ -71,4 +81,6 @@ code { background:#f1f5f9; border-radius:4px; padding:1px 5px; font-size:.9em; }
 <p><strong>内核可观测性指标解释了增益来源</strong>：major page fault 从 617 降至 32（-94.8%）——证明盲内核确实在误逐关键权重、被迫付出昂贵磁盘 I/O；swap-in 从 2,593,096 降至 1,550,171、swap-out 从 2,896,216 降至 1,360,966（约 -53%）。</p>
 <p><strong>代价与局限（论文自陈）</strong>：P95 在 Run #1 反升 +5.9%，作者归因于 Python surrogate 用 mlock/预取逻辑管理的用户态税（Userspace Tax），称内核原生实现可消除该开销。此外需注意两点事实纪律问题：其一，摘要声称 P99 延迟 7.5 倍降低、保持 94% 理论峰值吞吐，但正文表 I 并无对应数据支撑（表中最强结果为 Tmax -36.57%/-48.53%），存在前后不一致；其二，VM_TENSOR/ω=10/ktensor_prefetchd/dma-buf 路径均未经内核态实现验证，结论外推到真实 LLM 负载与裸机环境需保持审慎。</p>
 <p>总结与定位：这篇 4 页短文的价值不在实验强度——合成负载、仿真 VM、用户态代理三重折扣使其证据等级有限——而在于把一个 OS 方向的老命题用 LLM 的语言重新立了起来：madvise 语义提示 + LRU 加权正是 Linux 内存管理中应用告知内核访问模式的既有传统（如 MADV_RANDOM/MADV_SEQUENTIAL），STAP 论证了同一机制对权重页绝不逐、KV 页 epoch 内保留、按层预取这类张量生命周期同样成立。对系统的启发是：与其在用户态重造内存管理层（PagedAttention、卸载框架皆是），不如把张量类别作为一等公民下沉进 vmscan 的代价模型——这与异构内存方向按对象语义定制回收策略的思路完全同构。</p>
-<div class="footer">由 paper-analysis skill 生成 · 内容严格依据论文原文 · 图片版权归属论文作者</div></div></div></body></html>
+<div class="footer">由 paper-analysis skill 生成 · 内容严格依据论文原文 · 图片版权归属论文作者</div></div></div><div id="lightbox" onclick="lbClose()"><img id="lb-img" src="" alt=""><div class="lb-cap" id="lb-cap"></div><div class="lb-hint">点击任意处或按 Esc 关闭 · 原图比例</div></div><script>
+(function(){var capOf=function(im){var p=im.closest(".figure")||im.closest(".op-box-fig");if(!p)return"";var c=p.querySelector(".figcap")||p.querySelector(".op-box-figcap")||p.nextElementSibling;if(c&&c.classList&&(c.classList.contains("figcap")||c.classList.contains("op-box-figcap")))return c.textContent.trim();return "";};document.querySelectorAll(".figure img, .op-box-fig img").forEach(function(im){im.addEventListener("click",function(){var b=document.getElementById("lightbox");document.getElementById("lb-img").src=im.src;document.getElementById("lb-cap").textContent=capOf(im);b.classList.add("on");});});window.lbClose=function(){document.getElementById("lightbox").classList.remove("on");};document.addEventListener("keydown",function(e){if(e.key==="Escape")lbClose();});})();
+</script></body></html>

@@ -35,6 +35,16 @@ code { background:#f1f5f9; border-radius:4px; padding:1px 5px; font-size:.9em; }
 .figcap { color:var(--muted); font-size:.85rem; text-align:center; margin:6px 0 14px; }
 .footer { color:var(--muted); font-size:.78rem; text-align:center; margin-top:36px;
           border-top:1px solid var(--border); padding-top:14px; }
+
+.figure img, .op-box-fig img { cursor:zoom-in; }
+#lightbox { display:none; position:fixed; inset:0; background:rgba(15,23,42,.82); z-index:99;
+            align-items:center; justify-content:center; flex-direction:column; cursor:zoom-out; }
+#lightbox.on { display:flex; }
+#lightbox img { max-width:96vw; max-height:88vh; width:auto; height:auto; object-fit:contain;
+                background:#fff; border-radius:8px; box-shadow:0 8px 40px rgba(0,0,0,.5); }
+#lightbox .lb-cap { color:#e2e8f0; font-size:.85rem; margin-top:10px; max-width:90vw; text-align:center; }
+#lightbox .lb-hint { color:#94a3b8; font-size:.72rem; margin-top:4px; }
+@media print { #lightbox { display:none !important; } }
 </style></head><body><div class="wrap"><div class="card">
 <div class="venue">ASPLOS 2025</div>
 <h1>PIM Is All You Need: A CXL-Enabled GPU-Free System for Large Language Model Inference</h1>
@@ -85,4 +95,6 @@ code { background:#f1f5f9; border-radius:4px; padding:1px 5px; font-size:.9em; }
 <p><strong>功耗与能效</strong>：等功耗下 CENT 每焦耳 token 数（tokens/J）为 GPU 的 <strong>2.9×</strong>：解码阶段 3.2×（GPU 因运算强度低而无法复用 SRAM 数据），预填阶段 GPU 反超 2.4×（片上 SRAM 复用充分）。PIM 的 MAC_ABK 操作能耗 0.6 pJ/bit，比 A100 单是 HBM2 读数据的 3.97 pJ/bit 还低 <strong>6.6×</strong>。</p>
 <p><strong>横向对比</strong>：对比三星 CXL-PNM（PNM 方案，无片内 PIM），CENT 吞吐高 <strong>4.5×</strong>（计算与带宽全面领先，代价是容量更小）；对比 GPU+PIM 异构方案 AttAcc/NeuPIM，CENT 每美元 token 数高 1.8–3.7× 与 1.8–5.3×，且在长序列、batch 受限时原始吞吐也更高。<strong>可扩展性</strong>：设备数从 16 扩到 128，吞吐从 0.68 K 提升到 5.7 K tokens/s；受 switch 通道数与整机供电限制，单 switch 最多带 64 设备，更大规模可用多路 CPU 或两级 CXL switch 的内存池方案。</p>
 <p><strong>总结与定位</strong>：CENT 的价值不在于单点加速某个算子，而在于论证了一条完整的系统路线——以 CXL 为互连骨干、以 PIM-PNM 分层计算承载整个 Transformer 块、以通信原语支撑经典并行策略，从而在 LLM 推理这一内存受限负载上摆脱 GPU。其对 OS/异构内存方向的启发在于：CXL 不只是内存扩展协议，还可作为带集合通信语义的设备间网络；把并行策略与编译下沉到设备侧后，主机只需调度与分配，这为操作系统管理"可执行内存设备"（内存既是存储也是算力资源）提供了新的抽象命题；同时 PIM 低密度与 CXL 高容量的组合，示范了异构内存层级中按"带宽-密度"特性分层的思想。</p>
-<div class="footer">由 paper-analysis skill 生成 · 内容严格依据论文原文 · 图片版权归属论文作者</div></div></div></body></html>
+<div class="footer">由 paper-analysis skill 生成 · 内容严格依据论文原文 · 图片版权归属论文作者</div></div></div><div id="lightbox" onclick="lbClose()"><img id="lb-img" src="" alt=""><div class="lb-cap" id="lb-cap"></div><div class="lb-hint">点击任意处或按 Esc 关闭 · 原图比例</div></div><script>
+(function(){var capOf=function(im){var p=im.closest(".figure")||im.closest(".op-box-fig");if(!p)return"";var c=p.querySelector(".figcap")||p.querySelector(".op-box-figcap")||p.nextElementSibling;if(c&&c.classList&&(c.classList.contains("figcap")||c.classList.contains("op-box-figcap")))return c.textContent.trim();return "";};document.querySelectorAll(".figure img, .op-box-fig img").forEach(function(im){im.addEventListener("click",function(){var b=document.getElementById("lightbox");document.getElementById("lb-img").src=im.src;document.getElementById("lb-cap").textContent=capOf(im);b.classList.add("on");});});window.lbClose=function(){document.getElementById("lightbox").classList.remove("on");};document.addEventListener("keydown",function(e){if(e.key==="Escape")lbClose();});})();
+</script></body></html>

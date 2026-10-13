@@ -35,6 +35,16 @@ code { background:#f1f5f9; border-radius:4px; padding:1px 5px; font-size:.9em; }
 .figcap { color:var(--muted); font-size:.85rem; text-align:center; margin:6px 0 14px; }
 .footer { color:var(--muted); font-size:.78rem; text-align:center; margin-top:36px;
           border-top:1px solid var(--border); padding-top:14px; }
+
+.figure img, .op-box-fig img { cursor:zoom-in; }
+#lightbox { display:none; position:fixed; inset:0; background:rgba(15,23,42,.82); z-index:99;
+            align-items:center; justify-content:center; flex-direction:column; cursor:zoom-out; }
+#lightbox.on { display:flex; }
+#lightbox img { max-width:96vw; max-height:88vh; width:auto; height:auto; object-fit:contain;
+                background:#fff; border-radius:8px; box-shadow:0 8px 40px rgba(0,0,0,.5); }
+#lightbox .lb-cap { color:#e2e8f0; font-size:.85rem; margin-top:10px; max-width:90vw; text-align:center; }
+#lightbox .lb-hint { color:#94a3b8; font-size:.72rem; margin-top:4px; }
+@media print { #lightbox { display:none !important; } }
 </style></head><body><div class="wrap"><div class="card">
 <div class="venue">arXiv 2607.02574</div>
 <h1>From Tensor Buffer to Distributed Memory Hierarchy: A Survey of KV Cache Management for LLM Serving</h1>
@@ -87,4 +97,6 @@ code { background:#f1f5f9; border-radius:4px; padding:1px 5px; font-size:.9em; }
 <div class="figcap">表 12｜设计缺口与所需度量的配对：无 MG4（复用距离分布）则容错（DG1）无的放矢；无 MG6 则多租户防御成本无从评估。</div>
 <p>配对结构本身就是论证——<strong>度量是架构的前置条件而非事后补充</strong>：补齐 MG3（完成语义）+ MG4（复用距离分布）即解锁 DG1，MG4 又同时输入 DG3/DG7；一条带复用距离与尾延迟标注的公开生产 trace 可同时派生 MG4/MG6/MG7。据此综述给出的优先级为：完成语义 &gt; 复用距离分布 &gt; 公开 KV-aware trace。对实践者的指南：KV 不过 worker 选 Local-paged 做基线；目标是消除相位干扰选 Disagg-pipeline；前缀复用足够多才值得 Shared-store 的查找与传输开销；有 CXL 类fabric 才谈 Memory-pool；Hybrid-tier 最贴近生产栈但最难评估。</p>
 <p>总结与定位：这是第一份用<strong>存储系统词汇</strong>（局部性、生命周期、所有权、载体）统一审视 KV 管理的综述——其立场正是标题的主张：KV cache 管理不再是张量缓冲区的优化技巧，而是<strong>一个新兴的分布式存储层级问题</strong>，需要复用命名、一致性、逐出、容错、多租户隔离这整套存储与 OS 的经典工具箱。对系统研究者，四轴元组提供了给新系统定位与找空白的坐标纸（B1/B4 两块空地与 (A3,B2,D3) CXL 前缀缓存组合都是现成的选题）；对 OS/异构内存方向，五原型的收敛动力与七个度量缺口指明了评测基建的欠账所在。</p>
-<div class="footer">由 paper-analysis skill 生成 · 内容严格依据论文原文 · 图片版权归属论文作者</div></div></div></body></html>
+<div class="footer">由 paper-analysis skill 生成 · 内容严格依据论文原文 · 图片版权归属论文作者</div></div></div><div id="lightbox" onclick="lbClose()"><img id="lb-img" src="" alt=""><div class="lb-cap" id="lb-cap"></div><div class="lb-hint">点击任意处或按 Esc 关闭 · 原图比例</div></div><script>
+(function(){var capOf=function(im){var p=im.closest(".figure")||im.closest(".op-box-fig");if(!p)return"";var c=p.querySelector(".figcap")||p.querySelector(".op-box-figcap")||p.nextElementSibling;if(c&&c.classList&&(c.classList.contains("figcap")||c.classList.contains("op-box-figcap")))return c.textContent.trim();return "";};document.querySelectorAll(".figure img, .op-box-fig img").forEach(function(im){im.addEventListener("click",function(){var b=document.getElementById("lightbox");document.getElementById("lb-img").src=im.src;document.getElementById("lb-cap").textContent=capOf(im);b.classList.add("on");});});window.lbClose=function(){document.getElementById("lightbox").classList.remove("on");};document.addEventListener("keydown",function(e){if(e.key==="Escape")lbClose();});})();
+</script></body></html>

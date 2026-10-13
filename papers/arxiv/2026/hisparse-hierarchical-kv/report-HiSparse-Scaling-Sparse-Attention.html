@@ -35,6 +35,16 @@ code { background:#f1f5f9; border-radius:4px; padding:1px 5px; font-size:.9em; }
 .figcap { color:var(--muted); font-size:.85rem; text-align:center; margin:6px 0 14px; }
 .footer { color:var(--muted); font-size:.78rem; text-align:center; margin-top:36px;
           border-top:1px solid var(--border); padding-top:14px; }
+
+.figure img, .op-box-fig img { cursor:zoom-in; }
+#lightbox { display:none; position:fixed; inset:0; background:rgba(15,23,42,.82); z-index:99;
+            align-items:center; justify-content:center; flex-direction:column; cursor:zoom-out; }
+#lightbox.on { display:flex; }
+#lightbox img { max-width:96vw; max-height:88vh; width:auto; height:auto; object-fit:contain;
+                background:#fff; border-radius:8px; box-shadow:0 8px 40px rgba(0,0,0,.5); }
+#lightbox .lb-cap { color:#e2e8f0; font-size:.85rem; margin-top:10px; max-width:90vw; text-align:center; }
+#lightbox .lb-hint { color:#94a3b8; font-size:.72rem; margin-top:4px; }
+@media print { #lightbox { display:none !important; } }
 </style></head><body><div class="wrap"><div class="card">
 <div class="venue">arXiv preprint（2608.07009），已合入 SGLang 上游</div>
 <h1>HiSparse: Scaling Sparse-Attention Decoding with Hierarchical KV Cache Management</h1>
@@ -81,4 +91,6 @@ code { background:#f1f5f9; border-radius:4px; padding:1px 5px; font-size:.9em; }
 <div class="figcap">图 7｜GLM-5.2 精确预取（8×H200）：峰值吞吐 618→1727 tok/s（2.8×），达到 no-IO oracle 上限的 85%</div>
 <p><strong>预取与 no-IO oracle</strong>：GLM-5.2（78 层中 21 个 anchor 层）上，匹配并发下精确预取使 TPOT 降低 <strong>13–15%</strong>、吞吐提升 <strong>14–17%</strong>，峰值吞吐从基线 618、无预取 1515 提升到 <strong>1727</strong> tokens/s（<strong>2.8×</strong>）；no-IO oracle 上限为 2034——精确预取达到上限的 <strong>85%</strong>（无预取时 74%）。关键的归因实验：低并发下 oracle 的 TPOT 与基线几乎重合（并发 8 时 24.1 vs 24.8ms）——<strong>解析机制本身（哈希探测、受害扫描、LRU 更新、KV gather）零可测开销，HiSparse 的全部 TPOT 代价就是主机 IO</strong>；同步解析暴露 7.7ms/token（并发 8）到 22.0ms（并发 256），预取压到 3.0 / 11.2ms。残余是结构性的：anchor 层自身的选择无法提前知道，其 miss（约占 IO 的 27%）按构造保持同步。</p>
 <p><strong>总结与定位</strong>：HiSparse 不是新的稀疏注意力算法，而是让这些算法的"非活跃状态"在 HBM 容量上变便宜的服务层——与 KV 压缩/驱逐（H2O、SnapKV 等牺牲保真度）正交，与需要自带近似选择器的检索式卸载（InfiniGen、ShadowKV 等，输出偏离原模型）不同，HiSparse 服务模型自己的 top-k 选择、<strong>精确且计算全部留在 GPU</strong>。对 OS/异构内存方向的启发在于：稀疏化把 KV 管理变回了经典的缓存问题——选择器公布的需求信号相当于精确的访问流，LRU 替换、预取、软件 TLB 式解析这些老机制在新的层级（HBM↔主机 DRAM↔未来的 NVMe/网络层）上重新奏效；容量墙由此转化为一个可调的带宽/延迟权衡，且链路越快、权衡越有利。局限同样清晰：第二层必须远大于 HBM（GB200/GB300 上 Grace 的约 480GB LPDDR 与 GPU HBM 相当，红利缩水），更高延迟的低层则对局部性与重叠提出更高要求。</p>
-<div class="footer">由 paper-analysis skill 生成 · 内容严格依据论文原文 · 图片版权归属论文作者</div></div></div></body></html>
+<div class="footer">由 paper-analysis skill 生成 · 内容严格依据论文原文 · 图片版权归属论文作者</div></div></div><div id="lightbox" onclick="lbClose()"><img id="lb-img" src="" alt=""><div class="lb-cap" id="lb-cap"></div><div class="lb-hint">点击任意处或按 Esc 关闭 · 原图比例</div></div><script>
+(function(){var capOf=function(im){var p=im.closest(".figure")||im.closest(".op-box-fig");if(!p)return"";var c=p.querySelector(".figcap")||p.querySelector(".op-box-figcap")||p.nextElementSibling;if(c&&c.classList&&(c.classList.contains("figcap")||c.classList.contains("op-box-figcap")))return c.textContent.trim();return "";};document.querySelectorAll(".figure img, .op-box-fig img").forEach(function(im){im.addEventListener("click",function(){var b=document.getElementById("lightbox");document.getElementById("lb-img").src=im.src;document.getElementById("lb-cap").textContent=capOf(im);b.classList.add("on");});});window.lbClose=function(){document.getElementById("lightbox").classList.remove("on");};document.addEventListener("keydown",function(e){if(e.key==="Escape")lbClose();});})();
+</script></body></html>

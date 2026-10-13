@@ -35,6 +35,16 @@ code { background:#f1f5f9; border-radius:4px; padding:1px 5px; font-size:.9em; }
 .figcap { color:var(--muted); font-size:.85rem; text-align:center; margin:6px 0 14px; }
 .footer { color:var(--muted); font-size:.78rem; text-align:center; margin-top:36px;
           border-top:1px solid var(--border); padding-top:14px; }
+
+.figure img, .op-box-fig img { cursor:zoom-in; }
+#lightbox { display:none; position:fixed; inset:0; background:rgba(15,23,42,.82); z-index:99;
+            align-items:center; justify-content:center; flex-direction:column; cursor:zoom-out; }
+#lightbox.on { display:flex; }
+#lightbox img { max-width:96vw; max-height:88vh; width:auto; height:auto; object-fit:contain;
+                background:#fff; border-radius:8px; box-shadow:0 8px 40px rgba(0,0,0,.5); }
+#lightbox .lb-cap { color:#e2e8f0; font-size:.85rem; margin-top:10px; max-width:90vw; text-align:center; }
+#lightbox .lb-hint { color:#94a3b8; font-size:.72rem; margin-top:4px; }
+@media print { #lightbox { display:none !important; } }
 </style></head><body><div class="wrap"><div class="card">
 <div class="venue">Zenodo 预印本 2025（未经同行评审，非 CCF A 类；文末标注投递 MLSys 2026）</div>
 <h1>A Tiered Memory Architecture for Semantic OS: From 4-bit KV Compression to Cold-Storage Swapping</h1>
@@ -69,4 +79,6 @@ code { background:#f1f5f9; border-radius:4px; padding:1px 5px; font-size:.9em; }
 <ul><li>FP16 基线：内存 <strong>192 MB</strong>，平均召回 <strong>0.782</strong>，域外拒绝率 <strong>0%</strong>；</li><li>本文（4-bit）：内存 <strong>48 MB</strong>，平均召回 <strong>0.739</strong>，域外拒绝率 <strong>100%</strong>。</li></ul>
 <p>即 <strong>内存 4× 缩减</strong>（192→48 MB），平均召回从 0.782 降至 <strong>0.739</strong>（损失约 4.3 个百分点，但仍高于 0.70 阈值，可触发可靠逻辑路由），换来域外查询 <strong>100% 可验证拒绝</strong>。</p>
 <p><strong>定位与局限</strong>：这是一篇 5 页单作者预印本（未经同行评审），评估规模很小——10 条规则、单一测试床、两个查询样例；标题中的 "Cold-Storage Swapping"（RAM↔磁盘换页）与 S-MMU–大模型协作链路在实验中<strong>未给出系统级评测</strong>，换页延迟、吞吐与大规模规则库下的召回曲线均缺失；4-bit 量化对余弦相似度的鲁棒性也只以经验数值呈现，缺少消融。其价值在于把 "KV Cache = 可分层管理的地址空间" 与 "阈值化可验证拒绝" 两个想法合成了一个可运行的最小原型，未来方向列出语义预取（semantic prefetching）、分布式语义内存与多模态寻址。</p>
-<div class="footer">由 paper-analysis skill 生成 · 内容严格依据论文原文 · 图片版权归属论文作者</div></div></div></body></html>
+<div class="footer">由 paper-analysis skill 生成 · 内容严格依据论文原文 · 图片版权归属论文作者</div></div></div><div id="lightbox" onclick="lbClose()"><img id="lb-img" src="" alt=""><div class="lb-cap" id="lb-cap"></div><div class="lb-hint">点击任意处或按 Esc 关闭 · 原图比例</div></div><script>
+(function(){var capOf=function(im){var p=im.closest(".figure")||im.closest(".op-box-fig");if(!p)return"";var c=p.querySelector(".figcap")||p.querySelector(".op-box-figcap")||p.nextElementSibling;if(c&&c.classList&&(c.classList.contains("figcap")||c.classList.contains("op-box-figcap")))return c.textContent.trim();return "";};document.querySelectorAll(".figure img, .op-box-fig img").forEach(function(im){im.addEventListener("click",function(){var b=document.getElementById("lightbox");document.getElementById("lb-img").src=im.src;document.getElementById("lb-cap").textContent=capOf(im);b.classList.add("on");});});window.lbClose=function(){document.getElementById("lightbox").classList.remove("on");};document.addEventListener("keydown",function(e){if(e.key==="Escape")lbClose();});})();
+</script></body></html>

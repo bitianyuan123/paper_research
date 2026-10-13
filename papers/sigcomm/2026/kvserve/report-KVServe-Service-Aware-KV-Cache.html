@@ -35,6 +35,16 @@ code { background:#f1f5f9; border-radius:4px; padding:1px 5px; font-size:.9em; }
 .figcap { color:var(--muted); font-size:.85rem; text-align:center; margin:6px 0 14px; }
 .footer { color:var(--muted); font-size:.78rem; text-align:center; margin-top:36px;
           border-top:1px solid var(--border); padding-top:14px; }
+
+.figure img, .op-box-fig img { cursor:zoom-in; }
+#lightbox { display:none; position:fixed; inset:0; background:rgba(15,23,42,.82); z-index:99;
+            align-items:center; justify-content:center; flex-direction:column; cursor:zoom-out; }
+#lightbox.on { display:flex; }
+#lightbox img { max-width:96vw; max-height:88vh; width:auto; height:auto; object-fit:contain;
+                background:#fff; border-radius:8px; box-shadow:0 8px 40px rgba(0,0,0,.5); }
+#lightbox .lb-cap { color:#e2e8f0; font-size:.85rem; margin-top:10px; max-width:90vw; text-align:center; }
+#lightbox .lb-hint { color:#94a3b8; font-size:.72rem; margin-top:4px; }
+@media print { #lightbox { display:none !important; } }
 </style></head><body><div class="wrap"><div class="card">
 <div class="venue">SIGCOMM 2026</div>
 <h1>KVServe: Service-Aware KV Cache Compression for Communication-Efficient Disaggregated LLM Serving</h1>
@@ -97,4 +107,6 @@ code { background:#f1f5f9; border-radius:4px; padding:1px 5px; font-size:.9em; }
 <p><strong>延迟分解与开销。</strong> 五段分解（Prefill/压缩/通信/解压缩/Decode）显示：Default 基线通信占 JCT 的 <strong>82%–90%</strong>，KVServe 把该占比压到 <strong>6%–9%</strong>，成功把系统从 network-bound 拉回 compute-bound；压缩/解压缩计算开销可忽略，在线每次决策 <strong>&lt;1 ms</strong>。</p>
 <p><strong>消融实验。</strong> 离线引擎方面：去掉异构参数编码（w/o Enc）或探索-利用策略（w/o Exp）会过早收敛于局部最优（压缩比 8.96×/8.53×，低于全局最优 9.31×）；去掉双向剪枝或早停虽能找到最优但无法在 300 迭代预算内收敛；完整策略仅 <strong>194 次迭代</strong>即收敛到 <strong>9.31×</strong>。在线控制方面：在带宽骤降（20–40s 阴影区）压力下，无解析模型（w/o Controller）因选到无益策略出现近 <strong>0.9s</strong> 的延迟尖峰，无 bandit（w/o Bandit）则因无法修正执行漂移而持续偏高，完整 KVServe 稳定在约 <strong>0.3s</strong>——印证了"解析模型定基线、bandit 修残差"的双层设计缺一不可。</p>
 <p><strong>总结与定位。</strong> KVServe 的核心贡献是把 KV 压缩从固定的算法选择重构为<strong>受约束的、服务状态依赖的控制问题</strong>，并给出"离线搜索蒸馏候选集 + 在线解析模型与轻量学习协同选型"的完整闭环。其设计中"压缩选型必须感知调度侧决策"的双向反馈思想尤为突出：上层路由输出负载标签、系统实测有效带宽共同构成决策上下文，而压缩选型又反过来决定 KV 搬运时延、影响 SLO 达成与调度效果。论文认为同一原则可推广到分离式系统中更广的网络化状态搬运负载（如参数下放、embedding 检索），为"KV 搬运作为一等公民的约束驱动控制问题"奠定了基础。</p>
-<div class="footer">由 paper-analysis skill 生成 · 内容严格依据论文原文 · 图片版权归属论文作者</div></div></div></body></html>
+<div class="footer">由 paper-analysis skill 生成 · 内容严格依据论文原文 · 图片版权归属论文作者</div></div></div><div id="lightbox" onclick="lbClose()"><img id="lb-img" src="" alt=""><div class="lb-cap" id="lb-cap"></div><div class="lb-hint">点击任意处或按 Esc 关闭 · 原图比例</div></div><script>
+(function(){var capOf=function(im){var p=im.closest(".figure")||im.closest(".op-box-fig");if(!p)return"";var c=p.querySelector(".figcap")||p.querySelector(".op-box-figcap")||p.nextElementSibling;if(c&&c.classList&&(c.classList.contains("figcap")||c.classList.contains("op-box-figcap")))return c.textContent.trim();return "";};document.querySelectorAll(".figure img, .op-box-fig img").forEach(function(im){im.addEventListener("click",function(){var b=document.getElementById("lightbox");document.getElementById("lb-img").src=im.src;document.getElementById("lb-cap").textContent=capOf(im);b.classList.add("on");});});window.lbClose=function(){document.getElementById("lightbox").classList.remove("on");};document.addEventListener("keydown",function(e){if(e.key==="Escape")lbClose();});})();
+</script></body></html>

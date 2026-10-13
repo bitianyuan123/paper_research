@@ -35,6 +35,16 @@ code { background:#f1f5f9; border-radius:4px; padding:1px 5px; font-size:.9em; }
 .figcap { color:var(--muted); font-size:.85rem; text-align:center; margin:6px 0 14px; }
 .footer { color:var(--muted); font-size:.78rem; text-align:center; margin-top:36px;
           border-top:1px solid var(--border); padding-top:14px; }
+
+.figure img, .op-box-fig img { cursor:zoom-in; }
+#lightbox { display:none; position:fixed; inset:0; background:rgba(15,23,42,.82); z-index:99;
+            align-items:center; justify-content:center; flex-direction:column; cursor:zoom-out; }
+#lightbox.on { display:flex; }
+#lightbox img { max-width:96vw; max-height:88vh; width:auto; height:auto; object-fit:contain;
+                background:#fff; border-radius:8px; box-shadow:0 8px 40px rgba(0,0,0,.5); }
+#lightbox .lb-cap { color:#e2e8f0; font-size:.85rem; margin-top:10px; max-width:90vw; text-align:center; }
+#lightbox .lb-hint { color:#94a3b8; font-size:.72rem; margin-top:4px; }
+@media print { #lightbox { display:none !important; } }
 </style></head><body><div class="wrap"><div class="card">
 <div class="venue">arXiv 2607.27187</div>
 <h1>A Photonic-CXL Memory Appliance for Scalable KV Cache Management in LLM Inference</h1>
@@ -81,4 +91,6 @@ code { background:#f1f5f9; border-radius:4px; padding:1px 5px; font-size:.9em; }
 <div class="figcap">图 5｜多轮对话负载结果：(a) 平均 TTFT 随会话数的变化；(b) 总 prefix 缓存命中率：32TB 池保持 TTFT 恒定与 82% 命中率，2TB 基线在 100 会话后急剧劣化</div>
 <p>结果呈现典型的<strong>缓存逐出悬崖（eviction cliff）</strong>：32TB 池的 TTFT 恒定在 <strong>2690ms</strong>、prefix 命中率稳定在 <strong>82%</strong>，与会话数无关；而 2TB 基线在 100 会话时 TTFT 升至 8156ms（3×），300 会话时差距拉大到 <strong>6.6×</strong>、命中率从 82% 崩至 <strong>6.35%</strong>——LRU 逐出迫使被逐 KV cache 全量重算。换言之，单个 8×H200 系统借助 32TB 池可服务 <strong>64×</strong> 更多的并发多轮/长上下文会话，且零逐出、TTFT 恒定。</p>
 <p><strong>局限与展望。</strong> 当前服务级结论来自"仿真特征化参数 + LLMServingSim"的组合建模，真机端到端验证待 PF 设备硬件年内可用后进行；磁盘特征化仅覆盖 8B/405B，MoE 变体（DeepSeek、Qwen 等）待补。后续方向包括多主机跨机 KV 复用的量化、与 CXL 交换机层次/纯加服务器方案的成本效益对比，以及向主机间模型权重共享与容错服务 checkpoint 存储的扩展。</p>
-<div class="footer">由 paper-analysis skill 生成 · 内容严格依据论文原文 · 图片版权归属论文作者</div></div></div></body></html>
+<div class="footer">由 paper-analysis skill 生成 · 内容严格依据论文原文 · 图片版权归属论文作者</div></div></div><div id="lightbox" onclick="lbClose()"><img id="lb-img" src="" alt=""><div class="lb-cap" id="lb-cap"></div><div class="lb-hint">点击任意处或按 Esc 关闭 · 原图比例</div></div><script>
+(function(){var capOf=function(im){var p=im.closest(".figure")||im.closest(".op-box-fig");if(!p)return"";var c=p.querySelector(".figcap")||p.querySelector(".op-box-figcap")||p.nextElementSibling;if(c&&c.classList&&(c.classList.contains("figcap")||c.classList.contains("op-box-figcap")))return c.textContent.trim();return "";};document.querySelectorAll(".figure img, .op-box-fig img").forEach(function(im){im.addEventListener("click",function(){var b=document.getElementById("lightbox");document.getElementById("lb-img").src=im.src;document.getElementById("lb-cap").textContent=capOf(im);b.classList.add("on");});});window.lbClose=function(){document.getElementById("lightbox").classList.remove("on");};document.addEventListener("keydown",function(e){if(e.key==="Escape")lbClose();});})();
+</script></body></html>

@@ -35,6 +35,16 @@ code { background:#f1f5f9; border-radius:4px; padding:1px 5px; font-size:.9em; }
 .figcap { color:var(--muted); font-size:.85rem; text-align:center; margin:6px 0 14px; }
 .footer { color:var(--muted); font-size:.78rem; text-align:center; margin-top:36px;
           border-top:1px solid var(--border); padding-top:14px; }
+
+.figure img, .op-box-fig img { cursor:zoom-in; }
+#lightbox { display:none; position:fixed; inset:0; background:rgba(15,23,42,.82); z-index:99;
+            align-items:center; justify-content:center; flex-direction:column; cursor:zoom-out; }
+#lightbox.on { display:flex; }
+#lightbox img { max-width:96vw; max-height:88vh; width:auto; height:auto; object-fit:contain;
+                background:#fff; border-radius:8px; box-shadow:0 8px 40px rgba(0,0,0,.5); }
+#lightbox .lb-cap { color:#e2e8f0; font-size:.85rem; margin-top:10px; max-width:90vw; text-align:center; }
+#lightbox .lb-hint { color:#94a3b8; font-size:.72rem; margin-top:4px; }
+@media print { #lightbox { display:none !important; } }
 </style></head><body><div class="wrap"><div class="card">
 <div class="venue">SOSP 2025</div>
 <h1>Jenga: Effective Memory Management for Serving LLM with Heterogeneity</h1>
@@ -90,4 +100,6 @@ code { background:#f1f5f9; border-radius:4px; padding:1px 5px; font-size:.9em; }
 <div class="figcap">图 8｜多文章前缀缓存负载：文章数多时 Jenga 的命中率与吞吐显著领先 vLLM</div>
 <p><strong>前缀缓存</strong>：对每篇文章末尾提多问的负载，文章少（≤3 篇、缓存装得下）时两者命中相近（Jenga 因两层各分配一次而有轻微开销）；文章多时，定制化的滑窗驱逐规则让 Jenga 命中率最高提升 <strong>1.60×</strong>、吞吐最高提升 <strong>1.77×</strong>。<strong>案例研究</strong>：VLM 分块预填充下，Jenga 视觉编码器每请求只需运行一次，吞吐最高 <strong>3.53×</strong>（LLaVA-OneVision）、端到端延迟最高降 <strong>78%</strong>（Phi-3 Vision），全文平均吞吐/延迟改善 1.88×/1.60×；投机解码中 Jenga 无需人工设计分配策略即在标准 Llama 上追平手工优化的 SmartSpec（vLLM-manual），在异构模型上平均提速 <strong>1.58×</strong>（character.ai 模型最高 3.30×）。</p>
 <p><strong>总结与定位</strong>：Jenga 是 PagedAttention 之后对『LLM 内存管理』的一次系统性补课——它没有发明新的注意力算法，而是证明了只要把<strong>模型结构先验（嵌入尺寸）</strong>与<strong>注意力语义（依赖模式）</strong>作为一等公民引入分配与驱逐决策，异构 LLM 的显存浪费即可从两位数百分比压到近零。设计上它刻意站在『slab 分配器 + 声明式缓存接口』这一对经典 OS 机制的肩膀上，因而在 90 个模型上即插即用。局限方面：Hymba 因缺 GPU kernel 未纳入评估，单引擎服务多模型仅打通了页粒度交换，完整支持留作未来工作；LCM 在极端互质尺寸下仍可能偏大（实测最大为 Jamba 的 84× 小页尺寸，未观察到性能退化）。</p>
-<div class="footer">由 paper-analysis skill 生成 · 内容严格依据论文原文 · 图片版权归属论文作者</div></div></div></body></html>
+<div class="footer">由 paper-analysis skill 生成 · 内容严格依据论文原文 · 图片版权归属论文作者</div></div></div><div id="lightbox" onclick="lbClose()"><img id="lb-img" src="" alt=""><div class="lb-cap" id="lb-cap"></div><div class="lb-hint">点击任意处或按 Esc 关闭 · 原图比例</div></div><script>
+(function(){var capOf=function(im){var p=im.closest(".figure")||im.closest(".op-box-fig");if(!p)return"";var c=p.querySelector(".figcap")||p.querySelector(".op-box-figcap")||p.nextElementSibling;if(c&&c.classList&&(c.classList.contains("figcap")||c.classList.contains("op-box-figcap")))return c.textContent.trim();return "";};document.querySelectorAll(".figure img, .op-box-fig img").forEach(function(im){im.addEventListener("click",function(){var b=document.getElementById("lightbox");document.getElementById("lb-img").src=im.src;document.getElementById("lb-cap").textContent=capOf(im);b.classList.add("on");});});window.lbClose=function(){document.getElementById("lightbox").classList.remove("on");};document.addEventListener("keydown",function(e){if(e.key==="Escape")lbClose();});})();
+</script></body></html>
