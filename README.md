@@ -29,6 +29,13 @@ papers/<venue>/<year>/<slug>/
 | DiffKV: Differentiated Memory Management for LLMs with Parallel KV Compaction | SOSP 2025（arXiv 2024） | 三层差异化压缩 · per-head 页表 · GPU 并行 compaction · 近无损 | [papers/sosp/2025/diffkv](papers/sosp/2025/diffkv) |
 | Jenga: Effective Memory Management for Serving LLM with Heterogeneity | SOSP 2025 | attention 感知分配 · 异构模型 · 内存复用 · 缓存驱逐 | [papers/sosp/2025/jenga](papers/sosp/2025/jenga) |
 
+### EuroSys / NeurIPS
+
+| 论文 | 会议 / 年份 | 主题标签 | 目录 |
+| --- | --- | --- | --- |
+| Stateful Large Language Model Serving with Pensieve | EuroSys 2025 | 有状态 LLM 服务 · 会话 KV 跨请求复用 · 多轮连续性 | [papers/eurosys/2025/pensieve](papers/eurosys/2025/pensieve) |
+| KVFlow: Efficient Prefix Caching for Accelerating LLM-Based Multi-Agent Workflows | NeurIPS 2025 | 多 Agent 工作流 · Agent Step Graph · steps-to-execution 驱逐 · KV 预取 | [papers/neurips/2025/kvflow](papers/neurips/2025/kvflow) |
+
 ### ASPLOS / HPCA / ISCA
 
 | 论文 | 会议 / 年份 | 主题标签 | 目录 |
@@ -87,3 +94,8 @@ papers/<venue>/<year>/<slug>/
 | Just Let Linear States Forget the Distant Past: Prefix Caching via Suffix Replay（SuffixReplay） | 2026 | 免检查点前缀缓存 · 稀疏 anchor + 后缀重放 · 任意页边界复用 · SGLang 集成 | [papers/arxiv/2026/suffixreplay](papers/arxiv/2026/suffixreplay) |
 | SketchSSM: Write to the Full State, Read from a Compact Sketch | 2026 | 状态读侧近似 · 固定 query 基底 sketch · 读流量 ~10×↓ · Mamba-2/GDN/KDA | [papers/arxiv/2026/sketchssm](papers/arxiv/2026/sketchssm) |
 | HYPIC: Accelerating Hybrid-Attention LLM Serving with Position-Independent Caching | 2026 | Hybrid PIC 首创 · segment-cumulative 转移算子 · seam window 修复 · 段并行 · TTFT −3.25× | [papers/arxiv/2026/hypic](papers/arxiv/2026/hypic) |
+| Continnum: Efficient and Robust Multi-Turn LLM Agent Scheduling with KV Cache Time-to-Live | 2026（PVLDB 2027） | Agent 多轮调度 · KV TTL 钉住 · 工具调用停顿 · program 级 FCFS · JCT 8.18× | [papers/arxiv/2026/continuum-kv-ttl](papers/arxiv/2026/continuum-kv-ttl) |
+| Irminsul: MLA-Native Position-Independent Caching for Agentic LLM Serving | 2026 | 内容寻址缓存 · MLA δ 旋转修正 · CDC 分块 · agentic 位置漂移 · 恢复 ~83% | [papers/arxiv/2026/irminsul-agentic-pic](papers/arxiv/2026/irminsul-agentic-pic) |
+| RedKnot-MLA: Multi-Head Offline-Online Reuse for DeepSeek-V4 Long-Context Serving | 2026 | MLA 单 latent 流按头复用 · MLA-Off/Online · RoPE 重定位 · 证据分级评估 | [papers/arxiv/2026/redknot-mla](papers/arxiv/2026/redknot-mla) |
+| Governing the KV Cache: Preventing Timing Side-Channel Leakage in Multi-Tenant LLM Inference（KVGov） | 2026 | 多租户 KV 时序侧信道 · HMAC 命名空间隔离 · 三攻击族防御 · 保留 93% 缓存收益 | [papers/arxiv/2026/kvgov-multitenant](papers/arxiv/2026/kvgov-multitenant) |
+| An Internet for the KV Cache: Rethinking Classical Infrastructure Boundaries in the LLM Inference Age | 2026（愿景） | KV 内容分发 · 跨云算存解耦 · Store Anywhere Use Everywhere · 网络一等资源 | [papers/arxiv/2026/internet-for-kv](papers/arxiv/2026/internet-for-kv) |
