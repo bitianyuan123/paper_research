@@ -19,7 +19,7 @@ papers/<venue>/<year>/<slug>/
 
 ## 论文索引
 
-按顶会/来源分类（会议 + 年份）。按研究方向归类的索引见 [sky_research README](https://gitcode.com/perfectwcy/sky_research#论文索引按研究方向归类)。
+按顶会/来源分类（会议 + 年份）。
 
 ### OSDI / SOSP
 
