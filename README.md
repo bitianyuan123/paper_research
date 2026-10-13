@@ -27,9 +27,9 @@ papers/<venue>/<year>/<slug>/
 | --- | --- | --- |
 | A. 稀疏注意力与选择性 KV 管理 | 稀疏注意力 · top-k 选择 · 层级 KV 缓存 · 熵引导压缩预算 | 4 |
 | B. CXL / PIM 分解式内存架构 | CXL 交换机 · PIM 近存计算 · 内存池化 · DAX/mmap · 光互连 | 4 |
-| C. 主机-设备分层缓存与 KV 卸载 | 零拷贝 · KV offload · NVLink-C2C · LRU 热缓存 · 语义分页 · SLO 调度 | 6 |
+| C. 主机-设备分层缓存与 KV 卸载 | 零拷贝 · KV offload · NVLink-C2C · LRU 热缓存 · 语义分页 · SLO 调度 | 11 |
 | D. 异构内存架构与设计空间探索 | NPU 设计空间探索 · MOBO · PD 分解 · 3D-SRAM/HBF · 异构调度 | 1 |
-| E. KV Cache 量化 | low-bit KV · Tensor Core · mpGEMM · 布局自诱导 | 2 |
+| E. KV Cache 量化 | low-bit KV · Tensor Core · mpGEMM · 布局自诱导 | 4 |
 | F. 综述与分类法 | KV Cache 综述 · 四轴分类法 · 五原型 · RDMA/CXL 互连 | 1 |
 
 ### A. 稀疏注意力与选择性 KV 管理
@@ -60,6 +60,11 @@ papers/<venue>/<year>/<slug>/
 | Semantic Tensor-Aware Paging (STAP): Re-Engineering the Linux Kernel for High-Efficiency Distributed LLM Inference | JSEE 期刊 2026 | Linux 内核 · 语义分页 · 内存回收（vmscan/LRU） | [papers/jsee/2026/stap](papers/jsee/2026/stap) |
 | HiSparse: Scaling Sparse-Attention Decoding with Hierarchical KV Cache Management（跨 A/C） | arXiv 2026 | 层级 KV 缓存 · LRU 热缓存 · 主机内存沉底 | [papers/arxiv/2026/hisparse-hierarchical-kv](papers/arxiv/2026/hisparse-hierarchical-kv) |
 | A Tiered Memory Architecture for Semantic OS: From 4-bit KV Compression to Cold-Storage Swapping（跨 C/E） | Zenodo 预印本 2025 | 语义分层内存 · 冷存储换页 · 阈值寻址 · 可验证拒绝 | [papers/zenodo/2025/semantic-os-tiered-memory](papers/zenodo/2025/semantic-os-tiered-memory) |
+| Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving | FAST 2025 最佳论文 | KVCache 中心 · PD 分离 · 全集群 KV 池 · SLO 全局调度 | [papers/fast/2025/mooncake](papers/fast/2025/mooncake) |
+| IMPRESS: An Importance-Informed Multi-Tier Prefix KV Storage System for LLM Inference | FAST 2025 | 重要性感知 · prefix KV · GPU/CPU/SSD 分层放置 | [papers/fast/2025/impress](papers/fast/2025/impress) |
+| KVCache Cache in the Wild: Characterizing and Optimizing KVCache Cache at a Large Cloud Provider | ATC 2025 | 生产负载特征化 · 负载感知驱逐 · prefix 复用 | [papers/atc/2025/kvcache-wild](papers/atc/2025/kvcache-wild) |
+| Jenga: Effective Memory Management for Serving LLM with Heterogeneity | SOSP 2025 | attention 感知分配 · 异构模型 · 缓存驱逐 | [papers/sosp/2025/jenga](papers/sosp/2025/jenga) |
+| vAttention: Dynamic Memory Management for Serving LLMs without PagedAttention | ASPLOS 2025 | CUDA 虚存原生分页 · 消除应用层碎片 · 延迟绑定 | [papers/asplos/2025/vattention](papers/asplos/2025/vattention) |
 
 ### D. 异构内存架构与设计空间探索
 
@@ -73,6 +78,8 @@ papers/<venue>/<year>/<slug>/
 | --- | --- | --- | --- |
 | BitDecoding: Unlocking Tensor Cores for Long-Context LLMs with Low-Bit KV Cache | HPCA 2026 | KV Cache 量化 · Tensor Core · mpGEMM · 布局自诱导 | [papers/hpca/2026/bitdecoding](papers/hpca/2026/bitdecoding) |
 | A Tiered Memory Architecture for Semantic OS: From 4-bit KV Compression to Cold-Storage Swapping（跨 C/E） | Zenodo 预印本 2025 | 4-bit 对称量化 · 语义地址 · S-MMU | [papers/zenodo/2025/semantic-os-tiered-memory](papers/zenodo/2025/semantic-os-tiered-memory) |
+| KVServe: Service-Aware KV Cache Compression for Communication-Efficient Disaggregated LLM Serving | SIGCOMM 2026 | 服务感知压缩选型 · 贝叶斯剖析 · 在线 bandit · KV 通信压缩 | [papers/sigcomm/2026/kvserve](papers/sigcomm/2026/kvserve) |
+| DiffKV: Differentiated Memory Management for LLMs with Parallel KV Compaction | SOSP 2025（arXiv 2024） | 三层差异化压缩 · GPU 并行 compaction · 近无损 | [papers/sosp/2025/diffkv](papers/sosp/2025/diffkv) |
 
 ### F. 综述与分类法
 
