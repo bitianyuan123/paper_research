@@ -86,3 +86,4 @@ papers/<venue>/<year>/<slug>/
 | DAMP: Decay-Aware Mixed-Precision Recurrent-State Quantization | 2026 | GDN/KDA 状态 PTQ · 衰减感知混合精度 · 9.9 bit 近无损 · 状态存储 −69.1% | [papers/arxiv/2026/damp](papers/arxiv/2026/damp) |
 | Just Let Linear States Forget the Distant Past: Prefix Caching via Suffix Replay（SuffixReplay） | 2026 | 免检查点前缀缓存 · 稀疏 anchor + 后缀重放 · 任意页边界复用 · SGLang 集成 | [papers/arxiv/2026/suffixreplay](papers/arxiv/2026/suffixreplay) |
 | SketchSSM: Write to the Full State, Read from a Compact Sketch | 2026 | 状态读侧近似 · 固定 query 基底 sketch · 读流量 ~10×↓ · Mamba-2/GDN/KDA | [papers/arxiv/2026/sketchssm](papers/arxiv/2026/sketchssm) |
+| HYPIC: Accelerating Hybrid-Attention LLM Serving with Position-Independent Caching | 2026 | Hybrid PIC 首创 · segment-cumulative 转移算子 · seam window 修复 · 段并行 · TTFT −3.25× | [papers/arxiv/2026/hypic](papers/arxiv/2026/hypic) |
