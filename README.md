@@ -52,6 +52,7 @@ papers/<venue>/<year>/<slug>/
 | IceCache: Memory-Efficient KV-Cache Management for Long-Sequence LLMs | ICLR 2026 | LLM 推理 · KV Cache 卸载 · 语义聚簇分页 · ANN 索引（DCI-tree） | [papers/iclr/2026/icecache](papers/iclr/2026/icecache) |
 | EntroKV: Entropy-Guided Dynamic Budget Allocation for KV-Cache Compression | ICML 2026 | KV Cache 压缩 · 熵引导动态预算 · 长上下文推理 | [papers/icml/2026/entrokv-entropy-budget](papers/icml/2026/entrokv-entropy-budget) |
 | SuperInfer: SLO-Aware Rotary Scheduling and Memory Management for LLM Inference on Superchips | MLSys 2026 | SLO 感知调度 · EEVDF 式轮转（VLT/LVF） · 全双工 KV 卸载 · NVLink-C2C · GH200 | [papers/mlsys/2026/superinfer](papers/mlsys/2026/superinfer) |
+| Marconi: Prefix Caching for the Era of Hybrid LLMs | MLSys 2025 | Hybrid LLM 前缀缓存 · 复用预测 admission/eviction · 循环状态不可回滚 · 命中率 34.4× | [papers/mlsys/2025/marconi](papers/mlsys/2025/marconi) |
 
 ### SIGCOMM / SIGMOD
 
@@ -77,3 +78,11 @@ papers/<venue>/<year>/<slug>/
 | A Photonic-CXL Memory Appliance for Scalable KV Cache Management in LLM Inference（Marvell PFMA） | 2026 | 光子 CXL · 无源光纤 shuffle · KV Cache 池化 · 32TB 共享内存 · 内存墙 | [papers/arxiv/2026/photonic-cxl-memory-appliance](papers/arxiv/2026/photonic-cxl-memory-appliance) |
 | HiSparse: Scaling Sparse-Attention Decoding with Hierarchical KV Cache Management | 2026 | 稀疏注意力 · 层级 KV Cache 管理 · LRU 热缓存 · 长上下文解码 · SGLang | [papers/arxiv/2026/hisparse-hierarchical-kv](papers/arxiv/2026/hisparse-hierarchical-kv) |
 | SAC: Disaggregated KV Cache System for Sparse Attention LLMs with CXL | 2026 | CXL 分解内存 · 稀疏注意力 KV Cache · 按需读取 · 分离式推理 | [papers/arxiv/2026/sac-cxl-sparse-attention-kv](papers/arxiv/2026/sac-cxl-sparse-attention-kv) |
+| DASC: Decay-Aware State Compression for Hybrid Linear-Attention Serving | 2026 | 混合线性注意力 · 状态检查点压缩 · retention horizon · ragged 布局 · TP 均衡 | [papers/arxiv/2026/dasc-state-compression](papers/arxiv/2026/dasc-state-compression) |
+| ReplaySSM: Cache SSM Inputs, Not State | 2026 | SSM/GDN 状态管理 · 检查点+输入缓冲 · 访存减半 · 投机回滚指针化 · 读写精度分离（已入 TRT-LLM/vLLM/FlashInfer） | [papers/arxiv/2026/replayssm](papers/arxiv/2026/replayssm) |
+| LinearKV: One Cached State Suffices for Position-Independent Caching in Hybrid LLMs | 2026 | Hybrid PIC · 解耦初始化 · 单状态足够 · 训练无关 | [papers/arxiv/2026/linearkv](papers/arxiv/2026/linearkv) |
+| DeltaLog: Deferred Materialization of Recurrent States for Linear Attention Decoding | 2026 | 循环状态延迟物化 · 基状态+更新日志 · 写流量 1/7.83 · GDN/KDA/RWKV6 | [papers/arxiv/2026/deltalog](papers/arxiv/2026/deltalog) |
+| KVBuffer: IO-aware Serving for Linear Attention | 2026 | 线性注意力 IO-aware serving · KV 缓冲分块更新 · 以读换写 · 投机解码 5× | [papers/arxiv/2026/kvbuffer](papers/arxiv/2026/kvbuffer) |
+| DAMP: Decay-Aware Mixed-Precision Recurrent-State Quantization | 2026 | GDN/KDA 状态 PTQ · 衰减感知混合精度 · 9.9 bit 近无损 · 状态存储 −69.1% | [papers/arxiv/2026/damp](papers/arxiv/2026/damp) |
+| Just Let Linear States Forget the Distant Past: Prefix Caching via Suffix Replay（SuffixReplay） | 2026 | 免检查点前缀缓存 · 稀疏 anchor + 后缀重放 · 任意页边界复用 · SGLang 集成 | [papers/arxiv/2026/suffixreplay](papers/arxiv/2026/suffixreplay) |
+| SketchSSM: Write to the Full State, Read from a Compact Sketch | 2026 | 状态读侧近似 · 固定 query 基底 sketch · 读流量 ~10×↓ · Mamba-2/GDN/KDA | [papers/arxiv/2026/sketchssm](papers/arxiv/2026/sketchssm) |
