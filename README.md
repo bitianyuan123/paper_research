@@ -54,6 +54,7 @@ papers/<venue>/<year>/<slug>/
 | IMPRESS: An Importance-Informed Multi-Tier Prefix KV Storage System for LLM Inference | FAST 2025 | 重要性感知 · prefix KV · GPU/CPU/SSD 多层放置 · 语义存储 | [papers/fast/2025/impress](papers/fast/2025/impress) |
 | KVCache Cache in the Wild: Characterizing and Optimizing KVCache Cache at a Large Cloud Provider | ATC 2025 | 生产负载特征化 · 负载感知驱逐 · prefix 复用 · 云厂商实践 | [papers/atc/2025/kvcache-wild](papers/atc/2025/kvcache-wild) |
 | FusionANNS: An Efficient CPU/GPU Cooperative Processing Architecture for Billion-scale Approximate Nearest Neighbor Search | FAST 2025 | 图向量检索 · 入门级 GPU+SSD · 多级索引 · 启发式重排 · I/O 去重 · 性价比 | [papers/fast/2025/fusionanns](papers/fast/2025/fusionanns) |
+| BGL: GPU-Efficient GNN Training by Optimizing Graph Data I/O and Preprocessing | NSDI 2023 | 图神经网络训练 · 动态特征缓存 · 缓存-采样协同 · 图划分 · 资源隔离 | [papers/nsdi/2023/bgl](papers/nsdi/2023/bgl) |
 
 ### ICLR / ICML / NeurIPS / MLSys
 
@@ -70,6 +71,9 @@ papers/<venue>/<year>/<slug>/
 | --- | --- | --- | --- |
 | KVServe: Service-Aware KV Cache Compression for Communication-Efficient Disaggregated LLM Serving | SIGCOMM 2026 | KV 通信压缩 · 服务感知在线选型 · 贝叶斯剖析 · 上下文 bandit · PD/KV 分离 | [papers/sigcomm/2026/kvserve](papers/sigcomm/2026/kvserve) |
 | Beluga: A CXL-Based Memory Architecture for Scalable and Efficient LLM KVCache Management | SIGMOD 2026 | CXL 2.0 交换机 · 内存语义访问（load/store） · 软件缓存一致性 · KVCache 池化 · DAX/mmap | [papers/sigmod/2026/beluga](papers/sigmod/2026/beluga) |
+| High-Throughput, Cost-Effective Billion-Scale Vector Search with a Single GPU（GustANN） | SIGMOD 2026 | 图向量检索 · 单 GPU 十亿级 · CPU 辅助传输 · pivot 图负载均衡 · QPS/$ 性价比 | [papers/sigmod/2026/gustann](papers/sigmod/2026/gustann) |
+| CMANNS: GPU-Accelerated Graph Index Construction for ANNS via Compute–Memory Disaggregation | SIGMOD 2026 | 图索引构建 · 计算内存分解 · Tensor Core GEMM · 双缓冲流水线 · 片上局部性 | [papers/sigmod/2026/cmanns](papers/sigmod/2026/cmanns) |
+| SWIFT: Enabling Large-Scale Temporal Graph Learning on a Single Machine | SIGMOD 2025 | 时序图学习 · 二级存储 T-GNN 训练 · 桶式流水线 · GPU/主存/SSD 三级数据流 | [papers/sigmod/2025/swift](papers/sigmod/2025/swift) |
 
 ### ICDE / VLDB
 
@@ -77,6 +81,14 @@ papers/<venue>/<year>/<slug>/
 | --- | --- | --- | --- |
 | CAGRA: Highly Parallel Graph Construction and Approximate Nearest Neighbor Search for GPUs | ICDE 2024 | 图向量检索 · GPU 原生图 · 秩重排序 · 定度有向图 · 已入 cuVS/RAFT | [papers/icde/2024/cagra](papers/icde/2024/cagra) |
 | GPU-Native Approximate Nearest Neighbor Search with IVF-RaBitQ: Fast Index Build and Search | VLDB 2026 | 图向量检索 · IVF+RaBitQ 量化 · 1-bit 码即计算格式 · 融合内核 · 已入 cuVS | [papers/vldb/2026/ivfrabitq-gpu](papers/vldb/2026/ivfrabitq-gpu) |
+| Timestamp Approximate Nearest Neighbor Search over High-Dimensional Vector Data（TANNS） | ICDE 2025 | 时间戳 ANNS · 时间戳图 · 历史邻居树 · 时间局部性 · 版本化索引 | [papers/icde/2025/tanns](papers/icde/2025/tanns) |
+| TGL: A General Framework for Temporal GNN Training on Billion-Scale Graphs | PVLDB 2022 | 时序图神经网络 · 十亿级时序边 · Temporal-CSR · 随机分块调度 · 多 GPU 训练 | [papers/pvldb/2022/tgl](papers/pvldb/2022/tgl) |
+
+### IPDPS
+
+| 论文 | 会议 / 年份 | 主题标签 | 目录 |
+| --- | --- | --- | --- |
+| Reforge: Low-Latency Distributed GNN Serving with Selective Embedding Recomputation | IPDPS 2026 | GNN 在线服务 · 预计算 embedding 选择性重计算 · 计算图并行 · 数据依赖感知 | [papers/ipdps/2026/reforge](papers/ipdps/2026/reforge) |
 
 ### 期刊与其他
 
@@ -111,3 +123,4 @@ papers/<venue>/<year>/<slug>/
 | GrAND: GPU-based Dynamic Graph Indexes for Approximate Nearest Neighbour Search | 2026（PVLDB 2027 投稿） | GPU 图索引动态更新 · 批量无锁修复 · 按需 CSR 反向图 · 原位删除 · Vamana/CAGRA | [papers/arxiv/2026/grand](papers/arxiv/2026/grand) |
 | Governing the KV Cache: Preventing Timing Side-Channel Leakage in Multi-Tenant LLM Inference（KVGov） | 2026 | 多租户 KV 时序侧信道 · HMAC 命名空间隔离 · 三攻击族防御 · 保留 93% 缓存收益 | [papers/arxiv/2026/kvgov-multitenant](papers/arxiv/2026/kvgov-multitenant) |
 | An Internet for the KV Cache: Rethinking Classical Infrastructure Boundaries in the LLM Inference Age | 2026（愿景） | KV 内容分发 · 跨云算存解耦 · Store Anywhere Use Everywhere · 网络一等资源 | [papers/arxiv/2026/internet-for-kv](papers/arxiv/2026/internet-for-kv) |
+| RiftANN: Efficient Graph Traversal for Vector Search with RDMA-Based Memory Disaggregation | 2026 | 图向量检索 · RDMA 分解内存 · 压缩向量导航 · impact gate · 单边 RDMA 流水线 | [papers/arxiv/2026/riftann](papers/arxiv/2026/riftann) |
