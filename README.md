@@ -28,6 +28,7 @@ papers/<venue>/<year>/<slug>/
 | No Buffer, No Bottleneck: Efficient Zero-Copy KV Cache Offloading for Long-Context LLMs（DirectKV） | OSDI 2026 | LLM 服务 · KV Cache 卸载 · 零拷贝 · NVLink-C2C 异构互连 | [papers/osdi/2026/no-buffer-no-bottleneck](papers/osdi/2026/no-buffer-no-bottleneck) |
 | DiffKV: Differentiated Memory Management for LLMs with Parallel KV Compaction | SOSP 2025（arXiv 2024） | 三层差异化压缩 · per-head 页表 · GPU 并行 compaction · 近无损 | [papers/sosp/2025/diffkv](papers/sosp/2025/diffkv) |
 | Jenga: Effective Memory Management for Serving LLM with Heterogeneity | SOSP 2025 | attention 感知分配 · 异构模型 · 内存复用 · 缓存驱逐 | [papers/sosp/2025/jenga](papers/sosp/2025/jenga) |
+| Disentangling Graph Dependencies for Efficient Billion-Scale GPU Vector Search（FlowANN） | OSDI 2026 | 图向量检索 · 十亿级 ANNS · GPU 显存扩展 · 图分层 · 异步边抓取 · BAR/MMIO | [papers/osdi/2026/flowann-gpu-ann](papers/osdi/2026/flowann-gpu-ann) |
 
 ### EuroSys / NeurIPS
 
