@@ -29,6 +29,7 @@ papers/<venue>/<year>/<slug>/
 | DiffKV: Differentiated Memory Management for LLMs with Parallel KV Compaction | SOSP 2025（arXiv 2024） | 三层差异化压缩 · per-head 页表 · GPU 并行 compaction · 近无损 | [papers/sosp/2025/diffkv](papers/sosp/2025/diffkv) |
 | Jenga: Effective Memory Management for Serving LLM with Heterogeneity | SOSP 2025 | attention 感知分配 · 异构模型 · 内存复用 · 缓存驱逐 | [papers/sosp/2025/jenga](papers/sosp/2025/jenga) |
 | Disentangling Graph Dependencies for Efficient Billion-Scale GPU Vector Search（FlowANN） | OSDI 2026 | 图向量检索 · 十亿级 ANNS · GPU 显存扩展 · 图分层 · 异步边抓取 · BAR/MMIO | [papers/osdi/2026/flowann-gpu-ann](papers/osdi/2026/flowann-gpu-ann) |
+| Achieving Low-Latency Graph-Based Vector Search via Aligning Best-First Search Algorithm with SSD（PipeANN） | OSDI 2025 | 图向量检索 · SSD 图检索 · 伪依赖 · 异步流水线 · 动态并发度 | [papers/osdi/2025/pipeann](papers/osdi/2025/pipeann) |
 
 ### EuroSys / NeurIPS
 
@@ -52,6 +53,7 @@ papers/<venue>/<year>/<slug>/
 | Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving | FAST 2025 最佳论文 | KVCache 中心 · PD 分离 · 全集群 KV 池（CPU/DRAM/SSD/NIC） · SLO 全局调度 | [papers/fast/2025/mooncake](papers/fast/2025/mooncake) |
 | IMPRESS: An Importance-Informed Multi-Tier Prefix KV Storage System for LLM Inference | FAST 2025 | 重要性感知 · prefix KV · GPU/CPU/SSD 多层放置 · 语义存储 | [papers/fast/2025/impress](papers/fast/2025/impress) |
 | KVCache Cache in the Wild: Characterizing and Optimizing KVCache Cache at a Large Cloud Provider | ATC 2025 | 生产负载特征化 · 负载感知驱逐 · prefix 复用 · 云厂商实践 | [papers/atc/2025/kvcache-wild](papers/atc/2025/kvcache-wild) |
+| FusionANNS: An Efficient CPU/GPU Cooperative Processing Architecture for Billion-scale Approximate Nearest Neighbor Search | FAST 2025 | 图向量检索 · 入门级 GPU+SSD · 多级索引 · 启发式重排 · I/O 去重 · 性价比 | [papers/fast/2025/fusionanns](papers/fast/2025/fusionanns) |
 
 ### ICLR / ICML / NeurIPS / MLSys
 
@@ -68,6 +70,13 @@ papers/<venue>/<year>/<slug>/
 | --- | --- | --- | --- |
 | KVServe: Service-Aware KV Cache Compression for Communication-Efficient Disaggregated LLM Serving | SIGCOMM 2026 | KV 通信压缩 · 服务感知在线选型 · 贝叶斯剖析 · 上下文 bandit · PD/KV 分离 | [papers/sigcomm/2026/kvserve](papers/sigcomm/2026/kvserve) |
 | Beluga: A CXL-Based Memory Architecture for Scalable and Efficient LLM KVCache Management | SIGMOD 2026 | CXL 2.0 交换机 · 内存语义访问（load/store） · 软件缓存一致性 · KVCache 池化 · DAX/mmap | [papers/sigmod/2026/beluga](papers/sigmod/2026/beluga) |
+
+### ICDE / VLDB
+
+| 论文 | 会议 / 年份 | 主题标签 | 目录 |
+| --- | --- | --- | --- |
+| CAGRA: Highly Parallel Graph Construction and Approximate Nearest Neighbor Search for GPUs | ICDE 2024 | 图向量检索 · GPU 原生图 · 秩重排序 · 定度有向图 · 已入 cuVS/RAFT | [papers/icde/2024/cagra](papers/icde/2024/cagra) |
+| GPU-Native Approximate Nearest Neighbor Search with IVF-RaBitQ: Fast Index Build and Search | VLDB 2026 | 图向量检索 · IVF+RaBitQ 量化 · 1-bit 码即计算格式 · 融合内核 · 已入 cuVS | [papers/vldb/2026/ivfrabitq-gpu](papers/vldb/2026/ivfrabitq-gpu) |
 
 ### 期刊与其他
 
@@ -98,5 +107,7 @@ papers/<venue>/<year>/<slug>/
 | Continnum: Efficient and Robust Multi-Turn LLM Agent Scheduling with KV Cache Time-to-Live | 2026（PVLDB 2027） | Agent 多轮调度 · KV TTL 钉住 · 工具调用停顿 · program 级 FCFS · JCT 8.18× | [papers/arxiv/2026/continuum-kv-ttl](papers/arxiv/2026/continuum-kv-ttl) |
 | Irminsul: MLA-Native Position-Independent Caching for Agentic LLM Serving | 2026 | 内容寻址缓存 · MLA δ 旋转修正 · CDC 分块 · agentic 位置漂移 · 恢复 ~83% | [papers/arxiv/2026/irminsul-agentic-pic](papers/arxiv/2026/irminsul-agentic-pic) |
 | RedKnot-MLA: Multi-Head Offline-Online Reuse for DeepSeek-V4 Long-Context Serving | 2026 | MLA 单 latent 流按头复用 · MLA-Off/Online · RoPE 重定位 · 证据分级评估 | [papers/arxiv/2026/redknot-mla](papers/arxiv/2026/redknot-mla) |
+| Jasper: ANNS Quantized for Speed, Built for Change on GPU | 2026 | GPU 图索引 · Vamana · RaBitQ 量化 · 无锁流式插入 · 融合查询内核 | [papers/arxiv/2026/jasper](papers/arxiv/2026/jasper) |
+| GrAND: GPU-based Dynamic Graph Indexes for Approximate Nearest Neighbour Search | 2026（PVLDB 2027 投稿） | GPU 图索引动态更新 · 批量无锁修复 · 按需 CSR 反向图 · 原位删除 · Vamana/CAGRA | [papers/arxiv/2026/grand](papers/arxiv/2026/grand) |
 | Governing the KV Cache: Preventing Timing Side-Channel Leakage in Multi-Tenant LLM Inference（KVGov） | 2026 | 多租户 KV 时序侧信道 · HMAC 命名空间隔离 · 三攻击族防御 · 保留 93% 缓存收益 | [papers/arxiv/2026/kvgov-multitenant](papers/arxiv/2026/kvgov-multitenant) |
 | An Internet for the KV Cache: Rethinking Classical Infrastructure Boundaries in the LLM Inference Age | 2026（愿景） | KV 内容分发 · 跨云算存解耦 · Store Anywhere Use Everywhere · 网络一等资源 | [papers/arxiv/2026/internet-for-kv](papers/arxiv/2026/internet-for-kv) |
