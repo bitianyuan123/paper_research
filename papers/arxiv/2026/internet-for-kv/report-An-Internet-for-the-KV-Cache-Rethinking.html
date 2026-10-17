@@ -58,7 +58,7 @@ code { background:#f1f5f9; border-radius:4px; padding:1px 5px; font-size:.9em; }
 <p>论文对问题重新定式：KV Cache 已不再是单纯的"存储 vs 重算"权衡，而是一个<strong>互联网尺度的内容管理与分发问题</strong>。一个具体对比说明了边界正在失效：传输 1 GB KV Cache 经过 10 Gbps 公网链路约需 <strong>0.8 秒</strong>、按 AWS 标准互联网出口价约 <strong>$0.09</strong>；对 DeepSeek-V4-Pro（1.6T-A49B）这相当于约 100,000 token 的全精度压缩缓存。而在 AWS 8×B200 集群上重算同一 KV Cache 约需 <strong>15 秒</strong>、成本 <strong>$0.47</strong>——走公网传输比重算<strong>快约 19×、便宜约 5.2×</strong>。当"跨 ISP 链路取缓存"已经优于"云内重算"时，继承自经典系统的计算、存储与传输边界定义可能不再正确。</p>
 <h2>核心洞察</h2>
 <h3>洞察一：KV Cache 是一等公民，不只是另一种张量</h3>
-<p>把 KV Cache 类比为模型权重那样"又一种张量数据结构"的观点错过了其更本质的角色：KV Cache 把输入知识编码为统一表示，支撑以该知识为条件的自回归生成。这种表示可以<strong>跨知识库、跨输入共享复用</strong>，新研究（DroidSpeak）表明甚至可以<strong>跨不同模型复用</strong>。它是从自然语言转化而来的紧凑、持久、可操控的上下文知识表示。因此 KV Cache 正在成为 LLM 服务端的<strong>存储、通信与调度原语</strong>，而非服务优化的副产物——LMCache、TensorRT-LLM、llm-d、NVIDIA Dynamo 等都在围绕其跨引擎暴露、卸载、查找、移动、压缩与编排展开建设。</p>
+<p>把 KV Cache 类比为模型权重那样"又一种张量数据结构"的观点错过了其更本质的角色：KV Cache 把输入知识编码为统一表示，支撑以该知识为条件的自回归生成。这种表示可以<strong>跨知识库、跨输入共享复用</strong>，新研究（DroidSpeak）表明甚至可以<strong>跨不同模型复用</strong>。它是从自然语言转化而来的紧凑、持久、可操控的上下文知识表示。因此 KV Cache 正在成为 LLM 服务端的<strong>存储、通信与调度原语</strong>，而非服务优化的副产物——LMCache、TensorRT-LLM、llm-d、NVIDIA Dynamo 等都在围绕其跨引擎暴露、offload、查找、移动、压缩与编排展开建设。</p>
 <h3>洞察二：存储还是重算，没有普适答案</h3>
 <p>论文给出存储-重算权衡的显式成本模型：<code>CacheCost = (DeviceCost_hr·K + TransferCost)·KVMB</code>（存储+传输可复用 KV 的成本，K 为复用频率），<code>PrefillCost = GPUCost_hr·(PrefillTFLOPs/PeakFlopRate)</code>（全量重算 prefill 的成本）。在盈亏平衡点上，决策可分解为两个<strong>可独立计算的比值</strong>的直接比较：</p>
 <ul><li>模型侧比值：<code>PrefillTFLOPs / KVMB</code>（重算的计算量相对缓存体积）；</li><li>基础设施+应用侧比值：<code>(DeviceCost_hr·K + TransferCost) / (GPUCost_hr/PeakFlopRate)</code>。</li></ul>
@@ -79,7 +79,7 @@ code { background:#f1f5f9; border-radius:4px; padding:1px 5px; font-size:.9em; }
 <h3>设计三：网络成为主动分发通道</h3>
 <p>KV 复用让网络成为推理执行的<strong>一等公民</strong>：带宽、延迟、拥塞与传输价格直接决定一段 KV 应当<strong>取回、部分重建还是完全重算</strong>。这可能需要重新思考互联技术、新传输协议与 cache-aware 路由机制，使大体积 KV 状态可预测地穿越数据中心、云 region、边缘节点乃至 ISP 路径。KV 移动不应被藏在静态存储抽象之后，而应把<strong>传输成本与时延作为显式决策输入</strong>暴露出来。与 CDN 的关键差异在于：KV Cache 可以再生——当分发过慢或过贵时，系统可重算缺失部分、按更新后的复用预期重新评估放置，并释放原存储槽位。路由目标也不再只是可达性，而是<strong>穿过存储-网络-重算权衡的最低成本路径</strong>；传输失败或不再划算时应优雅降级到全量/部分重算，并把重算结果按新放置策略回灌传播。</p>
 <h3>设计四：跨监管方、云商与用户的治理协同</h3>
-<p>KV Cache 的放置一旦跨越行政与经济边界，就需要显式约定<strong>定价、可靠性、所有权、隐私与故障处理/恢复</strong>：谁控制 KV Cache、谁为存储与传输付费、正确性由谁负责、取回失败或超时怎么办——这与当前把计算/存储/网络捆绑在云商边界内的合同形成鲜明对照。论文呼吁建立类似 <strong>IETF</strong> 的协调组织，为 KV 状态的传输、安全与互操作协议制定标准；同时支持更细粒度的用户自主权——用户应能在自己硬件上廉价存放可复用 KV Cache，隐私与安全模型也需随基础设施解耦而重构。压缩、卸载、预取、路由、重算、调度与模型级复用应作为<strong>协同控制旋钮</strong>自适应组合，而非孤立机制。</p>
+<p>KV Cache 的放置一旦跨越行政与经济边界，就需要显式约定<strong>定价、可靠性、所有权、隐私与故障处理/恢复</strong>：谁控制 KV Cache、谁为存储与传输付费、正确性由谁负责、取回失败或超时怎么办——这与当前把计算/存储/网络捆绑在云商边界内的合同形成鲜明对照。论文呼吁建立类似 <strong>IETF</strong> 的协调组织，为 KV 状态的传输、安全与互操作协议制定标准；同时支持更细粒度的用户自主权——用户应能在自己硬件上廉价存放可复用 KV Cache，隐私与安全模型也需随基础设施解耦而重构。压缩、offload、预取、路由、重算、调度与模型级复用应作为<strong>协同控制旋钮</strong>自适应组合，而非孤立机制。</p>
 <h2>测试评估</h2>
 <p>本文是<strong>论证性愿景文章（vision paper），无系统实验评估</strong>。其论点由三类可核验的支撑材料构成：</p>
 <ul><li><strong>公开定价与硬件参数的推导算例</strong>：1 GB KV 走 10 Gbps 公网约 0.8 s / $0.09，对比 AWS 8×B200 重算约 15 s / $0.47，得出 19× 提速、5.2× 成本优势；</li><li><strong>厂商公开数据</strong>：DeepSeek V3.2→V4-Pro 的 100k token KV 从 9 GB 降至 1 GB（~9×），NVIDIA Rubin 50 PFLOPS NVFP4 对比 Blackwell Ultra 15 PFLOPS（3.3×），说明模型侧与基础设施侧演进速率失配；</li><li><strong>七组决策算例（表 1）</strong>：跨 DeepSeek V4-Pro/V4-Flash 两代模型、AWS/GCP/Azure/GMI 四种基础设施、1 天/1 月两种复用周期，展示任一参数变化即可翻转存储/重算决策，佐证"多个正确解"论断。论文结论自称 "call for arms"（战斗号令），意在号召社区研发控制平面、协议、抽象与度量，而非给出可运行系统。</li></ul>

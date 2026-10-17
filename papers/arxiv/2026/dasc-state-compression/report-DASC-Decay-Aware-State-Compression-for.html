@@ -52,7 +52,7 @@ code { background:#f1f5f9; border-radius:4px; padding:1px 5px; font-size:.9em; }
 <div class="meta">Yanqi Yu, Pingwei Sun, Jianchao Tan, Tao Zhang, Yuchen Xie, Xunliang Cai, Yao Liu（华东师范大学 / 美团 / 华南理工大学） ｜ 2026-08 ｜ <a href="https://arxiv.org/abs/2608.30386">https://arxiv.org/abs/2608.30386</a></div>
 <div class="headline">DASC 从权重推导保留时域，只存长周期状态单元：代表工作点压缩 1.32–2.22×，TTFT 最高降 42.0%</div>
 <h2>背景与问题</h2>
-<p>混合线性注意力（hybrid linear-attention）架构已支撑万亿参数开源模型（Qwen3.8-2.4T-A95B 与 2.8T 参数的 Kimi-K3）：模型交错全注意力层与线性注意力层，后者用固定大小的循环状态（recurrent state）总结前缀，在保持质量的同时显著减缓 KV 缓存增长。但循环状态随 token 到达被原地覆写、不保留早期前缀边界，prefix 复用必须在可复用边界处同时缓存全注意力 KV 与各线性注意力层的<strong>状态检查点</strong>（state checkpoint）。</p>
+<p>混合线性注意力（hybrid linear-attention）架构已支撑万亿参数开源模型（Qwen3.8-2.4T-A95B 与 2.8T 参数的 Kimi-K3）：模型交错全注意力层与线性注意力层，后者用固定大小的循环状态（recurrent state）总结前缀，在保持质量的同时显著减缓 KV Cache增长。但循环状态随 token 到达被原地覆写、不保留早期前缀边界，prefix 复用必须在可复用边界处同时缓存全注意力 KV 与各线性注意力层的<strong>状态检查点</strong>（state checkpoint）。</p>
 <p>状态检查点包含所有线性注意力层的大状态矩阵：频繁检查点会迅速耗尽 HBM，稀疏检查点又迫使 replay 或重复 prefill。核心问题是：<strong>每个检查点必须保留哪些状态单元</strong>？本文对 Gated DeltaNet（GDN）与 Kimi Delta Attention（KDA）两类门控 delta-rule 层给出结构化答案，并在 SGLang 中实现 Decay-Aware State Compression（DASC）。</p>
 <h2>核心洞察</h2>
 <h3>洞察一：状态检查点存在任务特定的冗余</h3>

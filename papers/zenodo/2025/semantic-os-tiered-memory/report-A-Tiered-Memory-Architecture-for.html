@@ -66,7 +66,7 @@ code { background:#f1f5f9; border-radius:4px; padding:1px 5px; font-size:.9em; }
 <p>借用操作系统进程地址空间的分层思想，把语义内存划分为三个逻辑区：</p>
 <ul><li><strong>内核空间（Kernel Space）</strong>：只读存储系统级语义指令（<strong>S-ISA</strong>），保证核心逻辑防篡改；</li><li><strong>应用空间（Application Space）</strong>：以 4-bit 压缩 KV 格式存储领域知识，支持基于意图的路由与<strong>冷数据换页</strong>（RAM↔磁盘动态换入换出）；</li><li><strong>硬件抽象层（HAL）</strong>：中介语义 I/O 操作，例如外部知识块的"语义挂载"（semantic mount）。</li></ul>
 <h3>设计二：4-bit 对称量化流水线</h3>
-<p>量化流程：先对隐藏状态做 L2 归一化，取 <code>scale = absmax / 7</code>，四舍五入并截断到 <code>[-7, +7]</code> 存为 int8；解码时乘回 scale。论文附录给出完整可运行的参考实现（<code>CompressedSemanticKernel</code> 类），包括规则存储（取 Qwen-0.6B 最后一个隐藏状态作为句向量/语义地址）、最近邻召回与崩溃报告打印，是本文"首个可运行原型"主张的支撑。</p>
+<p>量化流程：先对隐藏状态做 L2 归一化，取 <code>scale = absmax / 7</code>，四舍五入并截断到 <code>[-7, +7]</code> 存为 int8；decode时乘回 scale。论文附录给出完整可运行的参考实现（<code>CompressedSemanticKernel</code> 类），包括规则存储（取 Qwen-0.6B 最后一个隐藏状态作为句向量/语义地址）、最近邻召回与崩溃报告打印，是本文"首个可运行原型"主张的支撑。</p>
 <h3>设计三：非对称语义寻址（S-MMU）</h3>
 <p>S-MMU（Qwen-0.6B）只负责把查询编码为意图向量并完成阈值判定与路由；被寻址到的知识块再交由大模型做高精度召回与推理。这个命名直接类比硬件 <strong>MMU</strong> 的地址翻译角色：小模型做页表查询式的快速意图匹配，大模型等同于按需换入的"物理页内容"。</p>
 <h3>设计四：语义内核崩溃报告（Semantic Kernel Crash Report）</h3>
