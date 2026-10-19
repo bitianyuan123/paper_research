@@ -30,6 +30,8 @@ papers/<venue>/<year>/<slug>/
 | Jenga: Effective Memory Management for Serving LLM with Heterogeneity | SOSP 2025 | attention 感知分配 · 异构模型 · 内存复用 · 缓存驱逐 | [papers/sosp/2025/jenga](papers/sosp/2025/jenga) |
 | Disentangling Graph Dependencies for Efficient Billion-Scale GPU Vector Search（FlowANN） | OSDI 2026 | 图向量检索 · 十亿级 ANNS · GPU 显存扩展 · 图分层 · 异步边抓取 · BAR/MMIO | [papers/osdi/2026/flowann-gpu-ann](papers/osdi/2026/flowann-gpu-ann) |
 | Achieving Low-Latency Graph-Based Vector Search via Aligning Best-First Search Algorithm with SSD（PipeANN） | OSDI 2025 | 图向量检索 · SSD 图检索 · 伪依赖 · 异步流水线 · 动态并发度 | [papers/osdi/2025/pipeann](papers/osdi/2025/pipeann) |
+| No Provisioned Concurrency: Fast RDMA-codesigned Remote Fork for Serverless Computing（MITOSIS） | OSDI 2023 | RPC 加速 · remote fork 原语 · 内核-RDMA 协同 · 部分状态迁移 · serverless 尾延迟 | [papers/osdi/2023/mitosis](papers/osdi/2023/mitosis) |
+| Cornflakes: Zero-Copy Serialization for Microsecond-Scale Networking | SOSP 2023 | RPC 加速 · 零拷贝序列化 · NIC scatter-gather · 混合策略 · RcBuf/CFPtr | [papers/sosp/2023/cornflakes](papers/sosp/2023/cornflakes) |
 
 ### EuroSys / NeurIPS
 
@@ -45,6 +47,7 @@ papers/<venue>/<year>/<slug>/
 | PIM Is All You Need: A CXL-Enabled GPU-Free System for Large Language Model Inference（CENT） | ASPLOS 2025 | CXL PIM · GPU-free 推理 · 近存计算 · LLM 服务 | [papers/asplos/2025/cent-pim-gpu-free](papers/asplos/2025/cent-pim-gpu-free) |
 | vAttention: Dynamic Memory Management for Serving LLMs without PagedAttention | ASPLOS 2025 | CUDA 虚存 · 原生按需分页 · 消除应用层碎片 · 延迟绑定 | [papers/asplos/2025/vattention](papers/asplos/2025/vattention) |
 | BitDecoding: Unlocking Tensor Cores for Long-Context LLMs with Low-Bit KV Cache | HPCA 2026 | KV Cache 量化 · Tensor Core · mpGEMM · 布局自诱导 · GPU 体系结构 | [papers/hpca/2026/bitdecoding](papers/hpca/2026/bitdecoding) |
+| CXLfork: Fast Remote Fork over CXL Fabrics | ASPLOS 2025 | RPC 加速 · 跨节点 remote fork · 零拷贝 restore · 集群级去重 · CXL-porter 扩缩容 | [papers/asplos/2025/cxlfork](papers/asplos/2025/cxlfork) |
 
 ### FAST / ATC / NSDI
 
@@ -53,6 +56,7 @@ papers/<venue>/<year>/<slug>/
 | Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving | FAST 2025 最佳论文 | KVCache 中心 · PD 分离 · 全集群 KV 池（CPU/DRAM/SSD/NIC） · SLO 全局调度 | [papers/fast/2025/mooncake](papers/fast/2025/mooncake) |
 | IMPRESS: An Importance-Informed Multi-Tier Prefix KV Storage System for LLM Inference | FAST 2025 | 重要性感知 · prefix KV · GPU/CPU/SSD 多层放置 · 语义存储 | [papers/fast/2025/impress](papers/fast/2025/impress) |
 | KVCache Cache in the Wild: Characterizing and Optimizing KVCache Cache at a Large Cloud Provider | ATC 2025 | 生产负载特征化 · 负载感知驱逐 · prefix 复用 · 云厂商实践 | [papers/atc/2025/kvcache-wild](papers/atc/2025/kvcache-wild) |
+| HydraRPC: RPC in the CXL Era | ATC 2024 | RPC 加速 · CXL HDM 共享内存 · 免序列化 · 队列传引用 · 免忙等通知 | [papers/atc/2024/hydrarpc](papers/atc/2024/hydrarpc) |
 | FusionANNS: An Efficient CPU/GPU Cooperative Processing Architecture for Billion-scale Approximate Nearest Neighbor Search | FAST 2025 | 图向量检索 · 入门级 GPU+SSD · 多级索引 · 启发式重排 · I/O 去重 · 性价比 | [papers/fast/2025/fusionanns](papers/fast/2025/fusionanns) |
 | BGL: GPU-Efficient GNN Training by Optimizing Graph Data I/O and Preprocessing | NSDI 2023 | 图神经网络训练 · 动态特征缓存 · 缓存-采样协同 · 图划分 · 资源隔离 | [papers/nsdi/2023/bgl](papers/nsdi/2023/bgl) |
 
@@ -70,6 +74,7 @@ papers/<venue>/<year>/<slug>/
 | 论文 | 会议 / 年份 | 主题标签 | 目录 |
 | --- | --- | --- | --- |
 | KVServe: Service-Aware KV Cache Compression for Communication-Efficient Disaggregated LLM Serving | SIGCOMM 2026 | KV 通信压缩 · 服务感知在线选型 · 贝叶斯剖析 · 上下文 bandit · PD/KV 分离 | [papers/sigcomm/2026/kvserve](papers/sigcomm/2026/kvserve) |
+| UBEP: Re-architecting Expert Parallelism Communication Library for Production Superpods | SIGCOMM 2026 | RPC 加速 · MoE All-to-All 重构 · 内核分解 · Data-as-Flag 同步 · 层级 token 调度 | [papers/sigcomm/2026/ubep](papers/sigcomm/2026/ubep) |
 | Beluga: A CXL-Based Memory Architecture for Scalable and Efficient LLM KVCache Management | SIGMOD 2026 | CXL 2.0 交换机 · 内存语义访问（load/store） · 软件缓存一致性 · KVCache 池化 · DAX/mmap | [papers/sigmod/2026/beluga](papers/sigmod/2026/beluga) |
 | High-Throughput, Cost-Effective Billion-Scale Vector Search with a Single GPU（GustANN） | SIGMOD 2026 | 图向量检索 · 单 GPU 十亿级 · CPU 辅助传输 · pivot 图负载均衡 · QPS/$ 性价比 | [papers/sigmod/2026/gustann](papers/sigmod/2026/gustann) |
 | CMANNS: GPU-Accelerated Graph Index Construction for ANNS via Compute–Memory Disaggregation | SIGMOD 2026 | 图索引构建 · 计算内存分解 · Tensor Core GEMM · 双缓冲流水线 · 片上局部性 | [papers/sigmod/2026/cmanns](papers/sigmod/2026/cmanns) |
@@ -125,3 +130,5 @@ papers/<venue>/<year>/<slug>/
 | Governing the KV Cache: Preventing Timing Side-Channel Leakage in Multi-Tenant LLM Inference（KVGov） | 2026 | 多租户 KV 时序侧信道 · HMAC 命名空间隔离 · 三攻击族防御 · 保留 93% 缓存收益 | [papers/arxiv/2026/kvgov-multitenant](papers/arxiv/2026/kvgov-multitenant) |
 | An Internet for the KV Cache: Rethinking Classical Infrastructure Boundaries in the LLM Inference Age | 2026（愿景） | KV 内容分发 · 跨云算存解耦 · Store Anywhere Use Everywhere · 网络一等资源 | [papers/arxiv/2026/internet-for-kv](papers/arxiv/2026/internet-for-kv) |
 | RiftANN: Efficient Graph Traversal for Vector Search with RDMA-Based Memory Disaggregation | 2026 | 图向量检索 · RDMA 分解内存 · 压缩向量导航 · impact gate · 单边 RDMA 流水线 | [papers/arxiv/2026/riftann](papers/arxiv/2026/riftann) |
+| Telepathic Datacenters: Fast RPCs using Shared CXL Memory（RPCool） | 2024 | RPC 加速 · CXL 共享内存指针传递 · 免序列化 · seal/sandbox 隔离 · RDMA fallback | [papers/arxiv/2024/rpcool](papers/arxiv/2024/rpcool) |
+| StrataCL: Fabric-Native Communication Library for Production Supernodes | 2026 | RPC 加速 · 超节点 Fabric-Native 通信库 · registration-on-allocation · NPU SDMA 卸载 · CloudMatrix384 | [papers/arxiv/2026/stratacl](papers/arxiv/2026/stratacl) |
