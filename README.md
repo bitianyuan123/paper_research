@@ -48,6 +48,8 @@ papers/<venue>/<year>/<slug>/
 | vAttention: Dynamic Memory Management for Serving LLMs without PagedAttention | ASPLOS 2025 | CUDA 虚存 · 原生按需分页 · 消除应用层碎片 · 延迟绑定 | [papers/asplos/2025/vattention](papers/asplos/2025/vattention) |
 | BitDecoding: Unlocking Tensor Cores for Long-Context LLMs with Low-Bit KV Cache | HPCA 2026 | KV Cache 量化 · Tensor Core · mpGEMM · 布局自诱导 · GPU 体系结构 | [papers/hpca/2026/bitdecoding](papers/hpca/2026/bitdecoding) |
 | CXLfork: Fast Remote Fork over CXL Fabrics | ASPLOS 2025 | RPC 加速 · 跨节点 remote fork · 零拷贝 restore · 集群级去重 · CXL-porter 扩缩容 | [papers/asplos/2025/cxlfork](papers/asplos/2025/cxlfork) |
+| TPP: Transparent Page Placement for CXL-Enabled Tiered Memory | ASPLOS 2023 | 分层内存 · 页级降级/提升 · 分配与回收解耦 · Linux 5.18 落地 | [papers/asplos/2023/tpp-asplos23](papers/asplos/2023/tpp-asplos23) |
+| A4: Microarchitecture-Aware LLC Management for Datacenter Servers with Emerging I/O Devices | ISCA 2025 | LLC 管理 · DCA/inclusive ways 竞争 · CAT + 硬件计数器 · 高优先级 +51% | [papers/isca/2025/a4-llc](papers/isca/2025/a4-llc) |
 
 ### FAST / ATC / NSDI
 
@@ -59,6 +61,9 @@ papers/<venue>/<year>/<slug>/
 | HydraRPC: RPC in the CXL Era | ATC 2024 | RPC 加速 · CXL HDM 共享内存 · 免序列化 · 队列传引用 · 免忙等通知 | [papers/atc/2024/hydrarpc](papers/atc/2024/hydrarpc) |
 | FusionANNS: An Efficient CPU/GPU Cooperative Processing Architecture for Billion-scale Approximate Nearest Neighbor Search | FAST 2025 | 图向量检索 · 入门级 GPU+SSD · 多级索引 · 启发式重排 · I/O 去重 · 性价比 | [papers/fast/2025/fusionanns](papers/fast/2025/fusionanns) |
 | BGL: GPU-Efficient GNN Training by Optimizing Graph Data I/O and Preprocessing | NSDI 2023 | 图神经网络训练 · 动态特征缓存 · 缓存-采样协同 · 图划分 · 资源隔离 | [papers/nsdi/2023/bgl](papers/nsdi/2023/bgl) |
+| eRPC: Datacenter RPCs can be General and Fast | NSDI 2019 | 小包传输 · 轮询/批量 · 会话与信用 · 单核 10M RPC/s | [papers/nsdi/2019/erpc-nsdi19](papers/nsdi/2019/erpc-nsdi19) |
+| Reexamining Direct Cache Access for Multi-hundred-gigabit Networks | ATC 2020 | DDIO 反向工程 · 2/11 路 LLC · in-flight 窗口 · 按设备关 DCA | [papers/atc/2020/ddio-atc20](papers/atc/2020/ddio-atc20) |
+| NSight: How to diagnose nanosecond network latencies in rich end-host stacks | NSDI 2022 | 尾延迟 · 纳秒级全栈追踪 · 跨时钟域换算 · 中断合并 180 µs | [papers/nsdi/2022/nsight-nsdi22](papers/nsdi/2022/nsight-nsdi22) |
 
 ### ICLR / ICML / NeurIPS / MLSys
 
@@ -79,6 +84,7 @@ papers/<venue>/<year>/<slug>/
 | High-Throughput, Cost-Effective Billion-Scale Vector Search with a Single GPU（GustANN） | SIGMOD 2026 | 图向量检索 · 单 GPU 十亿级 · CPU 辅助传输 · pivot 图负载均衡 · QPS/$ 性价比 | [papers/sigmod/2026/gustann](papers/sigmod/2026/gustann) |
 | CMANNS: GPU-Accelerated Graph Index Construction for ANNS via Compute–Memory Disaggregation | SIGMOD 2026 | 图索引构建 · 计算内存分解 · Tensor Core GEMM · 双缓冲流水线 · 片上局部性 | [papers/sigmod/2026/cmanns](papers/sigmod/2026/cmanns) |
 | SWIFT: Enabling Large-Scale Temporal Graph Learning on a Single Machine | SIGMOD 2025 | 时序图学习 · 二级存储 T-GNN 训练 · 桶式流水线 · GPU/主存/SSD 三级数据流 | [papers/sigmod/2025/swift](papers/sigmod/2025/swift) |
+| Sherman: A Write-Optimized Distributed B+Tree Index on Disaggregated Memory | SIGMOD 2022 | 解耦内存 · 条目级双版本 · NIC 片上锁表 · 偏斜写 24.7×/35.8× | [papers/sigmod/2022/sherman-sigmod22](papers/sigmod/2022/sherman-sigmod22) |
 
 ### ICDE / VLDB
 
@@ -101,6 +107,8 @@ papers/<venue>/<year>/<slug>/
 | --- | --- | --- | --- |
 | Semantic Tensor-Aware Paging (STAP): Re-Engineering the Linux Kernel for High-Efficiency Distributed LLM Inference | JSEE 期刊 2026 | Linux 内核 · 虚存管理 · 语义分页 · 内存回收（vmscan/LRU） | [papers/jsee/2026/stap](papers/jsee/2026/stap) |
 | A Tiered Memory Architecture for Semantic OS: From 4-bit KV Compression to Cold-Storage Swapping | Zenodo 预印本 2025 | Semantic OS · 4-bit 对称量化 · 语义寻址（S-MMU） · 可验证拒绝 | [papers/zenodo/2025/semantic-os-tiered-memory](papers/zenodo/2025/semantic-os-tiered-memory) |
+| Tales of the Tail: Hardware, OS, and Application-level Sources of Tail Latency | SoCC 2014 | 尾延迟归因 · CFS 非 FIFO · 中断集中专核 · C-state/NUMA | [papers/socc/2014/tales-of-the-tail](papers/socc/2014/tales-of-the-tail) |
+| Demystifying CXL Memory with Genuine CXL-Ready Systems and Devices | MICRO 2023 | CXL 实测 · 真器件 vs NUMA 模拟 · Caption 运行时页比例 | [papers/micro/2023/demystifying-cxl](papers/micro/2023/demystifying-cxl) |
 
 ### arXiv 预印本
 
@@ -131,4 +139,6 @@ papers/<venue>/<year>/<slug>/
 | An Internet for the KV Cache: Rethinking Classical Infrastructure Boundaries in the LLM Inference Age | 2026（愿景） | KV 内容分发 · 跨云算存解耦 · Store Anywhere Use Everywhere · 网络一等资源 | [papers/arxiv/2026/internet-for-kv](papers/arxiv/2026/internet-for-kv) |
 | RiftANN: Efficient Graph Traversal for Vector Search with RDMA-Based Memory Disaggregation | 2026 | 图向量检索 · RDMA 分解内存 · 压缩向量导航 · impact gate · 单边 RDMA 流水线 | [papers/arxiv/2026/riftann](papers/arxiv/2026/riftann) |
 | Telepathic Datacenters: Fast RPCs using Shared CXL Memory（RPCool） | 2024 | RPC 加速 · CXL 共享内存指针传递 · 免序列化 · seal/sandbox 隔离 · RDMA fallback | [papers/arxiv/2024/rpcool](papers/arxiv/2024/rpcool) |
+| Making Caches Work for Graph Analytics（Cagra） | arXiv 2016 / IEEE BigData 2017 | 图分析 · CSR 分段 · 顶点聚簇 · cache-aware merge · 最高 5× | [papers/arxiv/2018/making-caches-work](papers/arxiv/2018/making-caches-work) |
+| DMG: A Scalable and Efficient Memory-Disaggregated Graph Processing System | arXiv 2026 | 图处理 · 解耦内存 · 32 B 索引 · 合并取数 · 4.9×/18.9× | [papers/arxiv/2026/dmg](papers/arxiv/2026/dmg) |
 | StrataCL: Fabric-Native Communication Library for Production Supernodes | 2026 | RPC 加速 · 超节点 Fabric-Native 通信库 · registration-on-allocation · NPU SDMA 卸载 · CloudMatrix384 | [papers/arxiv/2026/stratacl](papers/arxiv/2026/stratacl) |
