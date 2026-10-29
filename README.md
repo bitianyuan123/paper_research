@@ -50,6 +50,7 @@ papers/<venue>/<year>/<slug>/
 | CXLfork: Fast Remote Fork over CXL Fabrics | ASPLOS 2025 | RPC 加速 · 跨节点 remote fork · 零拷贝 restore · 集群级去重 · CXL-porter 扩缩容 | [papers/asplos/2025/cxlfork](papers/asplos/2025/cxlfork) |
 | TPP: Transparent Page Placement for CXL-Enabled Tiered Memory | ASPLOS 2023 | 分层内存 · 页级降级/提升 · 分配与回收解耦 · Linux 5.18 落地 | [papers/asplos/2023/tpp-asplos23](papers/asplos/2023/tpp-asplos23) |
 | A4: Microarchitecture-Aware LLC Management for Datacenter Servers with Emerging I/O Devices | ISCA 2025 | LLC 管理 · DCA/inclusive ways 竞争 · CAT + 硬件计数器 · 高优先级 +51% | [papers/isca/2025/a4-llc](papers/isca/2025/a4-llc) |
+| Revelator: Rapid Data Fetching via System-Software-Guided Hash-based Speculative Address Translation | ISCA 2026 | 推测式地址转换 · OS 分层哈希放置 · TLB miss 预测取数 · Linux 6.10.8 原型 · 16 核 1.50× | [papers/isca/2026/revelator](papers/isca/2026/revelator) |
 
 ### FAST / ATC / NSDI
 
@@ -94,6 +95,7 @@ papers/<venue>/<year>/<slug>/
 | GPU-Native Approximate Nearest Neighbor Search with IVF-RaBitQ: Fast Index Build and Search | VLDB 2026 | 图向量检索 · IVF+RaBitQ 量化 · 1-bit 码即计算格式 · 融合内核 · 已入 cuVS | [papers/vldb/2026/ivfrabitq-gpu](papers/vldb/2026/ivfrabitq-gpu) |
 | Timestamp Approximate Nearest Neighbor Search over High-Dimensional Vector Data（TANNS） | ICDE 2025 | 时间戳 ANNS · 时间戳图 · 历史邻居树 · 时间局部性 · 版本化索引 | [papers/icde/2025/tanns](papers/icde/2025/tanns) |
 | TGL: A General Framework for Temporal GNN Training on Billion-Scale Graphs | PVLDB 2022 | 时序图神经网络 · 十亿级时序边 · Temporal-CSR · 随机分块调度 · 多 GPU 训练 | [papers/pvldb/2022/tgl](papers/pvldb/2022/tgl) |
+| PetPS: Supporting Huge Embedding Models with Persistent Memory | VLDB 2023 | 参数服务器 · PM 哈希索引（单次介质读） · NIC DMA 聚合 · 快手生产 TCO −30% | [papers/vldb/2023/petps](papers/vldb/2023/petps) |
 
 ### IPDPS
 
@@ -132,6 +134,7 @@ papers/<venue>/<year>/<slug>/
 | Continnum: Efficient and Robust Multi-Turn LLM Agent Scheduling with KV Cache Time-to-Live | 2026（PVLDB 2027） | Agent 多轮调度 · KV TTL 钉住 · 工具调用停顿 · program 级 FCFS · JCT 8.18× | [papers/arxiv/2026/continuum-kv-ttl](papers/arxiv/2026/continuum-kv-ttl) |
 | Irminsul: MLA-Native Position-Independent Caching for Agentic LLM Serving | 2026 | 内容寻址缓存 · MLA δ 旋转修正 · CDC 分块 · agentic 位置漂移 · 恢复 ~83% | [papers/arxiv/2026/irminsul-agentic-pic](papers/arxiv/2026/irminsul-agentic-pic) |
 | RedKnot-MLA: Multi-Head Offline-Online Reuse for DeepSeek-V4 Long-Context Serving | 2026 | MLA 单 latent 流按头复用 · MLA-Off/Online · RoPE 重定位 · 证据分级评估 | [papers/arxiv/2026/redknot-mla](papers/arxiv/2026/redknot-mla) |
+| Equilibria: Fair Multi-Tenant CXL Memory Tiering At Scale | 2026 | CXL 分层 · 多租户公平（保底/上限） · promotion 四次方节流 · thrashing 抑制 · Meta 生产 · 补丁进上游 | [papers/arxiv/2026/equilibria](papers/arxiv/2026/equilibria) |
 | DeepSeek Elastic Compute (DSec): A Sandbox Infrastructure for Effective Agentic Training at Scale | 2026 | Agentic RL 沙箱平台 · 四后端统一 SDK · 可组合 EROFS 环境层 · 按需镜像加载 · 高密度超配（pmem/DAMON/core scheduling） · RL 抢占协同 · 日建 300 万沙箱 | [papers/arxiv/2026/dsec-deepseek](papers/arxiv/2026/dsec-deepseek) |
 | Jasper: ANNS Quantized for Speed, Built for Change on GPU | 2026 | GPU 图索引 · Vamana · RaBitQ 量化 · 无锁流式插入 · 融合查询内核 | [papers/arxiv/2026/jasper](papers/arxiv/2026/jasper) |
 | GrAND: GPU-based Dynamic Graph Indexes for Approximate Nearest Neighbour Search | 2026（PVLDB 2027 投稿） | GPU 图索引动态更新 · 批量无锁修复 · 按需 CSR 反向图 · 原位删除 · Vamana/CAGRA | [papers/arxiv/2026/grand](papers/arxiv/2026/grand) |
