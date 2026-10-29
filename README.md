@@ -75,10 +75,11 @@ papers/<venue>/<year>/<slug>/
 | SuperInfer: SLO-Aware Rotary Scheduling and Memory Management for LLM Inference on Superchips | MLSys 2026 | SLO 感知调度 · EEVDF 式轮转（VLT/LVF） · 全双工 KV 卸载 · NVLink-C2C · GH200 | [papers/mlsys/2026/superinfer](papers/mlsys/2026/superinfer) |
 | Marconi: Prefix Caching for the Era of Hybrid LLMs | MLSys 2025 | Hybrid LLM 前缀缓存 · 复用预测 admission/eviction · 循环状态不可回滚 · 命中率 34.4× | [papers/mlsys/2025/marconi](papers/mlsys/2025/marconi) |
 
-### SIGCOMM / SIGMOD
+### SIGCOMM / INFOCOM / SIGMOD
 
 | 论文 | 会议 / 年份 | 主题标签 | 目录 |
 | --- | --- | --- | --- |
+| BROS: Efficient LLM Serving on Hybrid Real-time and Best-effort Requests | INFOCOM 2026 | LLM 服务 · RT/BE 混部 · 迭代级优先级打包调度 · 自适应批大小 · 双向 KV 块布局 · 惰性检查点 | [papers/infocom/2026/infocom26-bros](papers/infocom/2026/infocom26-bros) |
 | KVServe: Service-Aware KV Cache Compression for Communication-Efficient Disaggregated LLM Serving | SIGCOMM 2026 | KV 通信压缩 · 服务感知在线选型 · 贝叶斯剖析 · 上下文 bandit · PD/KV 分离 | [papers/sigcomm/2026/kvserve](papers/sigcomm/2026/kvserve) |
 | UBEP: Re-architecting Expert Parallelism Communication Library for Production Superpods | SIGCOMM 2026 | RPC 加速 · MoE All-to-All 重构 · 内核分解 · Data-as-Flag 同步 · 层级 token 调度 | [papers/sigcomm/2026/ubep](papers/sigcomm/2026/ubep) |
 | Beluga: A CXL-Based Memory Architecture for Scalable and Efficient LLM KVCache Management | SIGMOD 2026 | CXL 2.0 交换机 · 内存语义访问（load/store） · 软件缓存一致性 · KVCache 池化 · DAX/mmap | [papers/sigmod/2026/beluga](papers/sigmod/2026/beluga) |
