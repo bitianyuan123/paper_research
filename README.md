@@ -117,6 +117,7 @@ papers/<venue>/<year>/<slug>/
 
 | 论文 | 年份 | 主题标签 | 目录 |
 | --- | --- | --- | --- |
+| Lynx: Progressive Speculative Quantization for accelerating KV Transfer in Long-Context Inference | 2026 | KV 传输加速 · PD 分离推理 · Anchor/Residual 双流渐进传输 · 分层非线性量化 · 投机解码验证 · Ascend NPU | [papers/arxiv/2026/lynx-speculative-kv-transfer](papers/arxiv/2026/lynx-speculative-kv-transfer) |
 | SparseServe: Unlocking Parallelism for Dynamic Sparse Attention in Long-Context LLM Serving | 2025 | LLM 服务 · KV Cache · 动态稀疏注意力 · 异构内存（HBM–DRAM） | [papers/arxiv/2025/sparseserve](papers/arxiv/2025/sparseserve) |
 | From Tensor Buffer to Distributed Memory Hierarchy: A Survey of KV Cache Management for LLM Serving | 2026 | KV Cache 综述 · 四轴分类法 · 五原型 · RDMA/CXL 异构互连 · 度量缺口 | [papers/arxiv/2026/kv-cache-management-survey](papers/arxiv/2026/kv-cache-management-survey) |
 | MemExplorer: Navigating the Heterogeneous Memory Design Space for Agentic Inference NPUs | 2026 | 异构内存 · NPU 设计空间探索 · MOBO · PD 分解 · 3D-SRAM/HBF | [papers/arxiv/2026/memexplorer](papers/arxiv/2026/memexplorer) |
