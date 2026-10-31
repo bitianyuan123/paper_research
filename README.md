@@ -88,6 +88,12 @@ papers/<venue>/<year>/<slug>/
 | SWIFT: Enabling Large-Scale Temporal Graph Learning on a Single Machine | SIGMOD 2025 | 时序图学习 · 二级存储 T-GNN 训练 · 桶式流水线 · GPU/主存/SSD 三级数据流 | [papers/sigmod/2025/swift](papers/sigmod/2025/swift) |
 | Sherman: A Write-Optimized Distributed B+Tree Index on Disaggregated Memory | SIGMOD 2022 | 解耦内存 · 条目级双版本 · NIC 片上锁表 · 偏斜写 24.7×/35.8× | [papers/sigmod/2022/sherman-sigmod22](papers/sigmod/2022/sherman-sigmod22) |
 
+### WWW
+
+| 论文 | 会议 / 年份 | 主题标签 | 目录 |
+| --- | --- | --- | --- |
+| Think Then Recommend: An LLM-Powered Multi-Agent Framework for Personalized Conversational Recommender System in E-Commerce（TTR） | WWW 2026 | 电商对话式推荐 · LLM 多智能体 · 对话意图 + 历史行为生成式补全 · 结构化意图对齐商品 schema · 偏好对齐重排 · 可解释/可控/鲁棒 · 京东生产部署 A/B +12.3% | [papers/www/2026/ttr-conversational-recommendation](papers/www/2026/ttr-conversational-recommendation) |
+
 ### ICDE / VLDB
 
 | 论文 | 会议 / 年份 | 主题标签 | 目录 |
