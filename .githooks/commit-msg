@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# paper_research commit message 校验
+# 启用（每人一次性执行）：git config core.hooksPath .githooks
+set -u
+f="$1"
+
+# 合并提交不校验
+if head -n1 "$f" | grep -q '^Merge '; then
+    exit 0
+fi
+
+msg=$(head -n1 "$f")
+pattern='^(research|feat|fix|docs|chore|refactor|test|style|perf)\([^)]+\): .+'
+if ! echo "$msg" | grep -qE "$pattern"; then
+    cat >&2 <<EOF
+
+✗ commit message 不符合 paper_research 提交规范：
+    $msg
+
+  格式: <type>(<scope>): <中文描述>
+  type:  research | feat | fix | docs | chore | refactor | test | style | perf
+  scope: 变更范围（必填），如 papers、papers/osdi/2026/xxx
+  示例:  research(papers): 新增 BROS（INFOCOM 2026）RT/BE 混部 LLM 服务分析报告
+
+EOF
+    exit 1
+fi

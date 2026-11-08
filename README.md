@@ -17,6 +17,29 @@ papers/<venue>/<year>/<slug>/
 - `<ShortName>`：报告文件中的论文简称，如 `SparseServe`、`DirectKV`。
 - 报告 HTML 已内嵌全部图片（base64），可直接浏览器打开或打印为 PDF；图表版权归论文作者，仅用于内部学习交流。
 
+## 提交规范
+
+### Commit Message
+
+格式 `<type>(<scope>): <中文描述>`，正文补充归档路径与核心结论。
+
+- `type`：`research`（新增论文归档）/ `fix`（修复归档内容）/ `feat` / `docs` / `chore` / `refactor`
+- `scope`：变更范围（必填），如 `papers`、`papers/osdi/2026/xxx`
+- 示例：`research(papers): 新增 BROS（INFOCOM 2026）RT/BE 混部 LLM 服务分析报告`
+
+本地启用 commit message 校验（每人一次性执行）：
+
+```bash
+git config core.hooksPath .githooks
+```
+
+### 归档 / PR 自查
+
+1. 目录 `papers/<venue>/<year>/<slug>/`（venue 小写、slug kebab-case），三件套齐全（`paper.pdf` + `report-<ShortName>.html` + `onepage-<ShortName>.html`）；
+2. README 对应分组新增索引行，目录列为目录链接 `[papers/...](papers/...)`，不使用 `[完整报告](….html) · [单页汇报](….html)` 形式；
+3. commit message 符合上述格式；
+4. 推送 / 提 PR 前运行 `scripts/check_pr.sh [base]` 自检（默认 `origin/main`，CI 复用同一套规则）。
+
 ## 论文索引
 
 按顶会/来源分类（会议 + 年份）。
