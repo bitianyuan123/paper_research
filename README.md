@@ -25,6 +25,7 @@ papers/<venue>/<year>/<slug>/
 
 | 论文 | 会议 / 年份 | 主题标签 | 目录 |
 | --- | --- | --- | --- |
+| Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve | OSDI 2024 | LLM 服务 · Chunked Prefill · 混合批处理 · TBT 尾延迟 · 流水线均衡 | [papers/osdi/2024/sarathi-serve](papers/osdi/2024/sarathi-serve) |
 | No Buffer, No Bottleneck: Efficient Zero-Copy KV Cache Offloading for Long-Context LLMs（DirectKV） | OSDI 2026 | LLM 服务 · KV Cache 卸载 · 零拷贝 · NVLink-C2C 异构互连 | [papers/osdi/2026/no-buffer-no-bottleneck](papers/osdi/2026/no-buffer-no-bottleneck) |
 | DiffKV: Differentiated Memory Management for LLMs with Parallel KV Compaction | SOSP 2025（arXiv 2024） | 三层差异化压缩 · per-head 页表 · GPU 并行 compaction · 近无损 | [papers/sosp/2025/diffkv](papers/sosp/2025/diffkv) |
 | Jenga: Effective Memory Management for Serving LLM with Heterogeneity | SOSP 2025 | attention 感知分配 · 异构模型 · 内存复用 · 缓存驱逐 | [papers/sosp/2025/jenga](papers/sosp/2025/jenga) |
@@ -56,6 +57,7 @@ papers/<venue>/<year>/<slug>/
 
 | 论文 | 会议 / 年份 | 主题标签 | 目录 |
 | --- | --- | --- | --- |
+| FastServe: Iteration-Level Preemptive Scheduling for Large Language Model Inference | NSDI 2026 | LLM 服务 · 迭代级抢占 · Skip-join MLFQ · 调度感知 KV 迁移 | [papers/nsdi/2026/fastserve](papers/nsdi/2026/fastserve) |
 | Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving | FAST 2025 最佳论文 | KVCache 中心 · PD 分离 · 全集群 KV 池（CPU/DRAM/SSD/NIC） · SLO 全局调度 | [papers/fast/2025/mooncake](papers/fast/2025/mooncake) |
 | IMPRESS: An Importance-Informed Multi-Tier Prefix KV Storage System for LLM Inference | FAST 2025 | 重要性感知 · prefix KV · GPU/CPU/SSD 多层放置 · 语义存储 | [papers/fast/2025/impress](papers/fast/2025/impress) |
 | KVCache Cache in the Wild: Characterizing and Optimizing KVCache Cache at a Large Cloud Provider | ATC 2025 | 生产负载特征化 · 负载感知驱逐 · prefix 复用 · 云厂商实践 | [papers/atc/2025/kvcache-wild](papers/atc/2025/kvcache-wild) |
@@ -70,6 +72,7 @@ papers/<venue>/<year>/<slug>/
 
 | 论文 | 会议 / 年份 | 主题标签 | 目录 |
 | --- | --- | --- | --- |
+| SOLA: Optimizing SLO Attainment for Large Language Model Serving with State-Aware Scheduling | MLSys 2025 | LLM 服务 · 状态感知调度 · TTFT/TPOT · SLO 达标率 | [papers/mlsys/2025/sola](papers/mlsys/2025/sola) |
 | IceCache: Memory-Efficient KV-Cache Management for Long-Sequence LLMs | ICLR 2026 | LLM 推理 · KV Cache 卸载 · 语义聚簇分页 · ANN 索引（DCI-tree） | [papers/iclr/2026/icecache](papers/iclr/2026/icecache) |
 | EntroKV: Entropy-Guided Dynamic Budget Allocation for KV-Cache Compression | ICML 2026 | KV Cache 压缩 · 熵引导动态预算 · 长上下文推理 | [papers/icml/2026/entrokv-entropy-budget](papers/icml/2026/entrokv-entropy-budget) |
 | SuperInfer: SLO-Aware Rotary Scheduling and Memory Management for LLM Inference on Superchips | MLSys 2026 | SLO 感知调度 · EEVDF 式轮转（VLT/LVF） · 全双工 KV 卸载 · NVLink-C2C · GH200 | [papers/mlsys/2026/superinfer](papers/mlsys/2026/superinfer) |
@@ -123,6 +126,7 @@ papers/<venue>/<year>/<slug>/
 
 | 论文 | 年份 | 主题标签 | 目录 |
 | --- | --- | --- | --- |
+| PEEK: Predictive Queue-Informed KV Cache Management for LLM Serving | 2026（v2） | 前缀复用 · 队列感知调度 · KV 淘汰 · 公平性 | [papers/arxiv/2026/peek](papers/arxiv/2026/peek) |
 | Lynx: Progressive Speculative Quantization for accelerating KV Transfer in Long-Context Inference | 2026 | KV 传输加速 · PD 分离推理 · Anchor/Residual 双流渐进传输 · 分层非线性量化 · 投机解码验证 · Ascend NPU | [papers/arxiv/2026/lynx-speculative-kv-transfer](papers/arxiv/2026/lynx-speculative-kv-transfer) |
 | SparseServe: Unlocking Parallelism for Dynamic Sparse Attention in Long-Context LLM Serving | 2025 | LLM 服务 · KV Cache · 动态稀疏注意力 · 异构内存（HBM–DRAM） | [papers/arxiv/2025/sparseserve](papers/arxiv/2025/sparseserve) |
 | From Tensor Buffer to Distributed Memory Hierarchy: A Survey of KV Cache Management for LLM Serving | 2026 | KV Cache 综述 · 四轴分类法 · 五原型 · RDMA/CXL 异构互连 · 度量缺口 | [papers/arxiv/2026/kv-cache-management-survey](papers/arxiv/2026/kv-cache-management-survey) |
