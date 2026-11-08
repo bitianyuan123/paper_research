@@ -1,0 +1,22 @@
+# paper_research CI 卡口：PR / push 提交规范与归档自检
+# 规则与 scripts/check_pr.sh 同源：commit 格式、三件套齐全、README 索引登记与风格
+# 前提：仓库已开通代码化流水线（AtomGit Action，内测功能）；流水线 Tab 可见执行记录
+name: check-pr
+
+on:
+  pull_request:
+    branches: [ "main" ]
+  push:
+    branches: [ "main" ]
+
+jobs:
+  check:
+    name: 提交规范与归档自检
+    runs-on: ubuntu-latest
+    steps:
+      - uses: checkout-action@0.0.1
+      - name: check_pr（commit 格式 / 三件套 / README 索引）
+        run: |
+          cd repo_workspace
+          git fetch origin main
+          bash scripts/check_pr.sh origin/main
