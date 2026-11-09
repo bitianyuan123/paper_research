@@ -144,6 +144,7 @@ git config core.hooksPath .githooks
 | A Tiered Memory Architecture for Semantic OS: From 4-bit KV Compression to Cold-Storage Swapping | Zenodo 预印本 2025 | Semantic OS · 4-bit 对称量化 · 语义寻址（S-MMU） · 可验证拒绝 | [papers/zenodo/2025/semantic-os-tiered-memory](papers/zenodo/2025/semantic-os-tiered-memory) |
 | Modular Intelligence Spaces (MIS): An eBPF-Based Secure Execution Environment for Autonomous AI Agents | Zenodo 预印本 2026 | eBPF-LSM · inode 级 TOCTOU 免疫 · 双 Bloom 过滤器（CVE 响应 <30s） · 三路日志防投毒 · 对抗测试零逃逸 | [papers/zenodo/2026/mis-ebpf-agent-sandbox](papers/zenodo/2026/mis-ebpf-agent-sandbox) |
 | Agent-Warden: eBPF-Based Kernel-Native Process-File Provenance Tracking for LLM Agents | IEEE TPS-ISA 2026 | eBPF 溯源 · 六原子操作因果代数 · 返回侧钩子 · task/inode local storage 双后端 · 开销 0.2–3.5% | [papers/tps/2026/agent-warden](papers/tps/2026/agent-warden) |
+| Grimlock: Guarding High-Agency Systems with eBPF and Attested Channels（Roblox） | AgenticOS@ASPLOS 2026 | Agent 间通信安全 · eBPF 无旁路强制 · kTLS 通道绑定 · 后握手远程证明 · Scope Token（无实验数据） | [papers/arxiv/2026/grimlock](papers/arxiv/2026/grimlock) |
 | Tales of the Tail: Hardware, OS, and Application-level Sources of Tail Latency | SoCC 2014 | 尾延迟归因 · CFS 非 FIFO · 中断集中专核 · C-state/NUMA | [papers/socc/2014/tales-of-the-tail](papers/socc/2014/tales-of-the-tail) |
 | Demystifying CXL Memory with Genuine CXL-Ready Systems and Devices | MICRO 2023 | CXL 实测 · 真器件 vs NUMA 模拟 · Caption 运行时页比例 | [papers/micro/2023/demystifying-cxl](papers/micro/2023/demystifying-cxl) |
 
@@ -186,3 +187,4 @@ git config core.hooksPath .githooks
 | The Fabric Is the Cluster Driver: Cross-Layer eBPF Policies for GPU–CXL Fabrics（fabric_ext） | 2026 | 跨设备 eBPF 策略 · 语义移动图 · 一致性分级 BPF map · 跨设备 effect verifier · 建模数据搬运加速 2.34×（拷贝路径优化后 3.47×） | [papers/arxiv/2026/fabric-ext-cluster-driver](papers/arxiv/2026/fabric-ext-cluster-driver) |
 | FlowPrefill: Decoupling Preemption from Prefill Scheduling Granularity to Mitigate Head-of-Line Blocking in LLM Serving | 2026 | 算子级抢占 · 事件驱动调度 · S-EDF · SLO 感知批处理 · goodput 5.6× · 抢占阻塞 <4.5ms | [papers/arxiv/2026/flowprefill](papers/arxiv/2026/flowprefill) |
 | AgentCgroup: Understanding and Controlling OS Resources of AI Agents | 2026（v3） | Agent 资源刻画（OS 层占延迟 55–60%） · 工具调用粒度 cgroup v2 · sched_ext/memcg_bpf_ops · 意图驱动双向协同 · P95 −29% | [papers/arxiv/2026/agentcgroup](papers/arxiv/2026/agentcgroup) |
+| AKTS: Sub-Microsecond Kernel Policy Switching for Language-Model Agents | NeurIPS 2026 MLSys WS（预印本） | 策略切换执行器 · 加载时验证 + 尾调用派发 · 写整数生效 p50 920ns · 无效索引 60217 次安全回落 | [papers/arxiv/2026/akts](papers/arxiv/2026/akts) |
