@@ -142,6 +142,7 @@ git config core.hooksPath .githooks
 | --- | --- | --- | --- |
 | Semantic Tensor-Aware Paging (STAP): Re-Engineering the Linux Kernel for High-Efficiency Distributed LLM Inference | JSEE 期刊 2026 | Linux 内核 · 虚存管理 · 语义分页 · 内存回收（vmscan/LRU） | [papers/jsee/2026/stap](papers/jsee/2026/stap) |
 | A Tiered Memory Architecture for Semantic OS: From 4-bit KV Compression to Cold-Storage Swapping | Zenodo 预印本 2025 | Semantic OS · 4-bit 对称量化 · 语义寻址（S-MMU） · 可验证拒绝 | [papers/zenodo/2025/semantic-os-tiered-memory](papers/zenodo/2025/semantic-os-tiered-memory) |
+| Modular Intelligence Spaces (MIS): An eBPF-Based Secure Execution Environment for Autonomous AI Agents | Zenodo 预印本 2026 | eBPF-LSM · inode 级 TOCTOU 免疫 · 双 Bloom 过滤器（CVE 响应 <30s） · 三路日志防投毒 · 对抗测试零逃逸 | [papers/zenodo/2026/mis-ebpf-agent-sandbox](papers/zenodo/2026/mis-ebpf-agent-sandbox) |
 | Tales of the Tail: Hardware, OS, and Application-level Sources of Tail Latency | SoCC 2014 | 尾延迟归因 · CFS 非 FIFO · 中断集中专核 · C-state/NUMA | [papers/socc/2014/tales-of-the-tail](papers/socc/2014/tales-of-the-tail) |
 | Demystifying CXL Memory with Genuine CXL-Ready Systems and Devices | MICRO 2023 | CXL 实测 · 真器件 vs NUMA 模拟 · Caption 运行时页比例 | [papers/micro/2023/demystifying-cxl](papers/micro/2023/demystifying-cxl) |
 
@@ -180,3 +181,6 @@ git config core.hooksPath .githooks
 | Making Caches Work for Graph Analytics（Cagra） | arXiv 2016 / IEEE BigData 2017 | 图分析 · CSR 分段 · 顶点聚簇 · cache-aware merge · 最高 5× | [papers/arxiv/2018/making-caches-work](papers/arxiv/2018/making-caches-work) |
 | DMG: A Scalable and Efficient Memory-Disaggregated Graph Processing System | arXiv 2026 | 图处理 · 解耦内存 · 32 B 索引 · 合并取数 · 4.9×/18.9× | [papers/arxiv/2026/dmg](papers/arxiv/2026/dmg) |
 | StrataCL: Fabric-Native Communication Library for Production Supernodes | 2026 | RPC 加速 · 超节点 Fabric-Native 通信库 · registration-on-allocation · NPU SDMA 卸载 · CloudMatrix384 | [papers/arxiv/2026/stratacl](papers/arxiv/2026/stratacl) |
+| gpu_ext: Extensible OS Policies for GPUs via eBPF | 2025-12（ASPLOS '27 工作） | GPU eBPF · SM 级负载失衡刻画（127×） · warp-uniform 验证 · MoE expert offload decode 4.8× · 多租户 P99 −95% | [papers/arxiv/2025/gpu-ext-ospolicies](papers/arxiv/2025/gpu-ext-ospolicies) |
+| The Fabric Is the Cluster Driver: Cross-Layer eBPF Policies for GPU–CXL Fabrics（fabric_ext） | 2026 | 跨设备 eBPF 策略 · 语义移动图 · 一致性分级 BPF map · 跨设备 effect verifier · 建模数据搬运加速 2.34×（拷贝路径优化后 3.47×） | [papers/arxiv/2026/fabric-ext-cluster-driver](papers/arxiv/2026/fabric-ext-cluster-driver) |
+| FlowPrefill: Decoupling Preemption from Prefill Scheduling Granularity to Mitigate Head-of-Line Blocking in LLM Serving | 2026 | 算子级抢占 · 事件驱动调度 · S-EDF · SLO 感知批处理 · goodput 5.6× · 抢占阻塞 <4.5ms | [papers/arxiv/2026/flowprefill](papers/arxiv/2026/flowprefill) |

@@ -1,0 +1,68 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[单页汇报] Modular Intelligence Spaces (MIS): An eBPF-Based Secure Execution Environment for Autonomous AI Agents</title>
+<style>
+:root { --fg:#0f172a; --muted:#64748b; --bg:#f1f5f9; --card:#fff;
+        --border:#e2e8f0; --link:#1d4ed8; --accent:#1d4ed8; --accent-bg:#eff6ff; }
+* { box-sizing:border-box; }
+body { margin:0; font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+       color:var(--fg); background:var(--bg); line-height:1.75; }
+a { color:var(--link); text-decoration:none; }
+a:hover { text-decoration:underline; }
+
+@page { size:A4; margin:0; }
+body { background:#fff; }
+.page { width:210mm; min-height:296mm; margin:0 auto; padding:11mm 12mm;
+        display:flex; flex-direction:column; }
+.op-head { border-bottom:2.5px solid var(--accent); padding-bottom:8px; margin-bottom:10px; }
+.op-venue { font-size:9px; font-weight:700; color:var(--accent); letter-spacing:.08em;
+            text-transform:uppercase; margin-bottom:4px; }
+.op-title { font-size:15.5px; font-weight:700; line-height:1.35; margin:0 0 3px; }
+.op-meta { font-size:8.5px; color:var(--muted); line-height:1.5; word-break:break-all; }
+.op-headline { background:var(--accent-bg); border-radius:6px; padding:7px 10px;
+               font-size:11px; font-weight:600; line-height:1.5; margin:9px 0; }
+.op-grid { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:4px; }
+.op-box { border:1px solid var(--border); border-radius:8px; padding:7px 9px;
+          display:flex; flex-direction:column; }
+.op-box h4 { margin:0 0 4px; font-size:9.5px; color:var(--accent);
+            text-transform:uppercase; letter-spacing:.05em;
+            border-bottom:1px solid var(--border); padding-bottom:3px; }
+.op-box ul { margin:0; padding-left:13px; }
+.op-box li { font-size:9px; line-height:1.55; margin:2.5px 0; }
+.op-box p { margin:0; font-size:9px; line-height:1.55; }
+.op-box-fig { margin-top:auto; padding-top:5px; text-align:center; }
+.op-box-fig img { width:100%; height:auto; max-height:72mm;
+                  border:1px solid var(--border); border-radius:5px; }
+.op-box-figcap { font-size:7.5px; color:var(--muted); margin-top:2px; line-height:1.4;
+                 white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.op-osbar { margin-top:8px; background:var(--accent-bg); border-left:4px solid var(--accent);
+            border-radius:0 8px 8px 0; padding:8px 12px; font-size:9.5px; line-height:1.6; }
+.op-osbar .op-osbar-t { font-weight:700; color:var(--accent); margin-right:6px; }
+@media print { .page { box-shadow:none; } }
+
+.figure img, .op-box-fig img { cursor:zoom-in; }
+#lightbox { display:none; position:fixed; inset:0; background:rgba(15,23,42,.82); z-index:99;
+            align-items:center; justify-content:center; flex-direction:column; cursor:zoom-out; }
+#lightbox.on { display:flex; }
+#lightbox img { max-width:96vw; max-height:88vh; width:auto; height:auto; object-fit:contain;
+                background:#fff; border-radius:8px; box-shadow:0 8px 40px rgba(0,0,0,.5); }
+#lightbox .lb-cap { color:#e2e8f0; font-size:.85rem; margin-top:10px; max-width:90vw; text-align:center; }
+#lightbox .lb-hint { color:#94a3b8; font-size:.72rem; margin-top:4px; }
+@media print { #lightbox { display:none !important; } }
+</style></head><body><div class="page">
+<div class="op-head">
+<div class="op-venue">Zenodo 预印本（自出版，未经同行评审）</div>
+<div class="op-title">Modular Intelligence Spaces (MIS): An eBPF-Based Secure Execution Environment for Autonomous AI Agents</div>
+<div class="op-meta">Sergey Des（独立研究者） ｜ <a href="https://zenodo.org/records/18381505">https://zenodo.org/records/18381505</a></div>
+</div>
+<div class="op-headline">用 eBPF-LSM + systemd-nspawn 给 AI Agent 套上内核级 fail-secure 沙箱：inode 级 TOCTOU 免疫 + 双 Bloom 过滤器 30 秒内响应高危 CVE，对抗测试零逃逸</div>
+<div class="op-grid">
+<div class="op-box"><h4>问题与挑战</h4><p>Agent 自主执行动态生成代码，云方案失隐私、特权集成失隔离、容器沙箱可逃逸——四约束（隔离/自主/fail-secure/可观测）无现成方案同时满足</p></div>
+<div class="op-box"><h4>核心洞察</h4><ul><li>eBPF LSM 在路径解析后、权限检查前取 inode，TOCTOU 竞态从结构上消除</li><li>双 Bloom 分层：基础层每日 pull，热修层 push 只装 CVSS≥9.0，O(1) 查表</li><li>训练只用 L_exec×L_outcome，屏蔽思维链防 reasoning poisoning</li></ul></div>
+<div class="op-box"><h4>设计要点</h4><ul><li><b>eBPF-LSM 拦截</b> — 200 行 C，(inode,dev,syscall) 为键，per-CPU LRU 缓存 + ringbuffer 上送用户态</li><li><b>双 Bloom 策略</b> — 白名单→热修→基础→TRACE 短路决策，热修层最高优先级</li><li><b>三路日志</b> — exec/reason/outcome 分流，确定性重放 + DVC 可复现训练</li></ul></div>
+<div class="op-box"><h4>关键结果</h4><ul><li>对抗测试零逃逸：5000 次 TOCTOU 竞态、1000 次 CVE-2022-0847 逃逸全部失败</li><li>缓存命中 <strong>96.3%</strong>，p99 &lt; <strong>10ms</strong>，内存开销 <strong>26MB</strong></li><li>高危 CVE 策略热更新 &lt; 30 秒</li></ul></div>
+</div>
+<div class="op-osbar"><span class="op-osbar-t">对 OS 的创新启发</span>eBPF-LSM 做 pre-syscall 决策 + 用户态策略引擎 + 内核态缓存判定的分工，是『内核热路径只留 O(1) 判断、复杂逻辑外置』的又一实例；三路日志的 reason 隔离对 Agent 取证与训练管线设计有参考价值。</div>
+</div><div id="lightbox" onclick="lbClose()"><img id="lb-img" src="" alt=""><div class="lb-cap" id="lb-cap"></div><div class="lb-hint">点击任意处或按 Esc 关闭 · 原图比例</div></div><script>
+(function(){var capOf=function(im){var p=im.closest(".figure")||im.closest(".op-box-fig");if(!p)return"";var c=p.querySelector(".figcap")||p.querySelector(".op-box-figcap")||p.nextElementSibling;if(c&&c.classList&&(c.classList.contains("figcap")||c.classList.contains("op-box-figcap")))return c.textContent.trim();return "";};document.querySelectorAll(".figure img, .op-box-fig img").forEach(function(im){im.addEventListener("click",function(){var b=document.getElementById("lightbox");document.getElementById("lb-img").src=im.src;document.getElementById("lb-cap").textContent=capOf(im);b.classList.add("on");});});window.lbClose=function(){document.getElementById("lightbox").classList.remove("on");};document.addEventListener("keydown",function(e){if(e.key==="Escape")lbClose();});})();
+</script></body></html>
