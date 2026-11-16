@@ -1,0 +1,439 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Splitwise: Efficient Generative LLM Inference Using Phase Splitting</title>
+<style>
+:root { --fg:#0f172a; --muted:#5b6b7c; --bg:#f4f6f8; --card:#ffffff;
+        --border:#d8e0e8; --link:#0f5c8a; --accent:#0f5c8a; --accent-bg:#eaf3f9;
+        --warn:#b45309; --warn-bg:#fef3c7; }
+* { box-sizing:border-box; }
+body { margin:0; font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+       color:var(--fg); background:var(--bg); line-height:1.7; }
+a { color:var(--link); }
+.wrap { max-width:1000px; margin:0 auto; padding:32px 20px 64px; }
+.card { background:var(--card); border:1px solid var(--border); border-radius:14px;
+        padding:36px 44px; box-shadow:0 1px 3px rgba(15,23,42,.05); }
+.venue { display:inline-block; background:var(--accent-bg); color:var(--accent);
+         font-size:.8rem; font-weight:600; border-radius:6px; padding:2px 10px; margin-bottom:10px; }
+h1 { font-size:1.45rem; line-height:1.4; margin:0 0 6px; }
+.title-zh { font-size:1.1rem; color:var(--muted); font-weight:500; margin:0 0 14px; }
+.meta { color:var(--muted); font-size:.88rem; margin-bottom:18px; }
+.meta a { word-break:break-all; }
+.headline { background:var(--accent-bg); border-left:4px solid var(--accent);
+            border-radius:0 10px 10px 0; padding:12px 16px; font-size:1.02rem;
+            font-weight:600; margin:22px 0 8px; }
+h2 { font-size:1.22rem; margin:34px 0 10px; padding-left:12px;
+     border-left:4px solid var(--accent); line-height:1.4; }
+h3 { font-size:1.02rem; margin:22px 0 8px; }
+h4 { font-size:.95rem; margin:16px 0 6px; color:var(--accent); }
+p { margin:10px 0; font-size:.95rem; }
+ul,ol { margin:8px 0; padding-left:22px; }
+li { margin:4px 0; font-size:.93rem; }
+code { background:#eef2f6; border-radius:4px; padding:1px 5px; font-size:.86em;
+       font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+table { border-collapse:collapse; width:100%; margin:12px 0; font-size:.86rem; }
+th,td { border:1px solid var(--border); padding:6px 9px; text-align:left; vertical-align:top; }
+th { background:var(--accent-bg); font-weight:600; }
+td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+.fig { margin:14px 0; padding:12px; border:1px solid var(--border); border-radius:10px; background:#fff; }
+.fig img { max-width:100%; display:block; margin:0 auto; border:1px solid #eef2f6; }
+.figcap { font-size:.82rem; color:var(--muted); margin-top:8px; line-height:1.6; }
+.figcap b { color:var(--fg); }
+.note { background:var(--warn-bg); border-left:4px solid var(--warn); padding:8px 12px;
+        border-radius:0 8px 8px 0; font-size:.88rem; margin:10px 0; }
+.src { color:var(--muted); font-size:.8rem; }
+.scen { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px 0; }
+.scen > div { border:1px solid var(--border); border-radius:10px; padding:10px 12px; font-size:.88rem; }
+.scen h5 { margin:0 0 6px; font-size:.86rem; color:var(--accent); }
+.scen ul { padding-left:18px; margin:4px 0; }
+.scen li { font-size:.86rem; }
+svg { display:block; margin:8px auto; max-width:100%; }
+svg text { font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+.toc { background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:10px 16px; font-size:.88rem; }
+.toc ol { margin:6px 0; padding-left:20px; }
+</style></head><body><div class="wrap"><div class="card">
+
+<h1>Splitwise: Efficient Generative LLM Inference Using Phase Splitting</h1>
+<div class="title-zh">Splitwise：利用阶段分离实现高效生成式 LLM 推理</div>
+<span class="venue">ISCA 2024</span>
+<div class="meta">
+来源：ISCA 2024（IEEE International Symposium on Computer Architecture）｜ arXiv:2311.18677（v2, 2024-05-20）｜
+开源：KV-cache 传输实现已合入 vLLM（<a href="https://github.com/vllm-project/vllm/pull/2809">PR #2809</a>），集群模拟器开源（<a href="https://github.com/Mutinifni/splitwise-sim">SplitwiseSim</a>），生产 trace 公开（<a href="https://github.com/Azure/AzurePublicDataset">AzurePublicDataset</a>）<br>
+作者：Pratyush Patel（University of Washington）；Esha Choukse, Chaojie Zhang, Aashaka Shah, Íñigo Goiri, Saeed Maleki, Ricardo Bianchini（Microsoft）<br>
+归档日期：2026-11-03 ｜ 链接：<a href="https://arxiv.org/abs/2311.18677">arXiv:2311.18677</a>
+</div>
+<div class="headline">一句话总结：Splitwise 把 LLM 推理请求的 prompt 计算（compute-bound）与 token 生成（memory-bound）两阶段拆分到不同机器池，用逐层 KV-cache 传输与计算重叠把跨机开销压到 E2E 的 0.8%（§VI-A, Fig.15），从而在满足 SLO 前提下实现同成本同功耗下 2.35× 吞吐、或 1.4× 吞吐且成本降 20%（Abstract, §VI）。</div>
+
+<div class="toc"><b>章节</b><ol>
+<li>背景与问题</li><li>核心洞察</li><li>具体设计</li><li>原始原理图解读</li>
+<li>技术点前后对比</li><li>测试评估</li><li>应用场景与收益来源总结</li><li>局限与边界</li><li>参考</li></ol></div>
+
+<h2>1. 背景与问题</h2>
+<p>生成式 LLM 推理的每个请求包含两个计算特征相反的阶段：<b>prompt 计算阶段</b>（全部输入 token 并行过一次 forward，产出首 token 与 KV Cache）与 <b>token 生成阶段</b>（逐 token 自回归，每步读全量 KV Cache）。论文对 Azure 两条生产 trace（coding / conversation，2023-11-11）与 BLOOM-176B / Llama2-70B 在 DGX-H100 上的实测给出瓶颈的量化陈述：</p>
+<ul>
+<li><b>硬件scaling失衡</b>：H100 相对 A100 算力 3.43×、功耗 1.75×，但 HBM 带宽仅 1.64×、容量 1.00×（Table I）。token 阶段吃的是带宽与容量，新一代 GPU 对它的边际收益递减。</li>
+<li><b>batch 利用率低</b>：mixed continuous batching 下，conversation 负载 60–70% 的时间活跃 batch ≤ 20 token；coding 负载 &gt;20% 的时间只有 1 个活跃 token（§III-B, Fig.4）。token 阶段天然凑不满 batch。</li>
+<li><b>E2E 被 token 阶段主导</b>：BLOOM-176B 上 1500 token 的 prompt 阶段耗时 ≈ token 阶段生成 6 个输出 token 的耗时（§III-C）；即使 coding 这类短输出负载，E2E 的主体仍是 token 阶段。</li>
+<li><b>两阶段对 batch 的响应相反</b>：prompt 吞吐在 2048 token 后下降（compute-bound），token 吞吐随 batch 一直涨到 64、直至显存耗尽（memory-capacity-bound）（§III-D, Fig.6）。</li>
+<li><b>功耗特征相反</b>：prompt 阶段功耗随 batch 上升并逼近 TDP；token 阶段功耗不随 batch 变化，且功耗帽从 700W 压到 350W（&gt;50%）几乎不影响 TBT，而 prompt 阶段对功耗帽高度敏感（§III-F, Fig.8/9）。</li>
+<li><b>混批的延迟代价</b>：continuous batching 中 prompt 可抢占 token 以保 TTFT，代价是 TBT 尾部恶化；mixed batching 缓解但不消除——与 prompt 同批的 token 迭代被拉长（§II-D, Fig.2）。</li>
+</ul>
+<div class="fig"><img src="@@FIG:sw_fig1_phases@@" alt="Figure 1">
+<div class="figcap"><b>论文 Fig.1</b>：单次推理请求的两阶段结构。iteration 1 为 prompt 阶段（并行），iteration 2–4 为 token 阶段（串行、每步读 KV Cache）。</div></div>
+<div class="fig"><img src="@@FIG:sw_fig2_batching@@" alt="Figure 2">
+<div class="figcap"><b>论文 Fig.2</b>：三种 batching 的时间线。(a) request-level：整请求批处理，中间到达的请求 TTFT 高；(b) continuous：每步调度但批内同阶段，prompt 抢占 token → TBT 尾部恶化；(c) mixed：prompt 与 token 同批，TBT 受影响但不消除。论文其余部分默认 (c)。</div></div>
+
+<h2>2. 核心洞察</h2>
+<h3>洞察一：两阶段是两种不同的计算问题，混在一起互相拖累</h3>
+<p><b>观察</b>：TTFT 随 prompt 长度近似线性增长（compute-bound），TBT 在 batch=64 时仅恶化 2×（memory-bound）（Fig.5a/5b）；prompt 批到 2048 token 后吞吐下降，token 批到显存上限前吞吐单调上升（Fig.6）；prompt 阶段内存随 batch 增长的是 KV 写入，token 阶段受限于 KV 容量（Fig.7）。<b>推论</b>：两阶段的最优 batch 策略、最优硬件、最优功耗帽都不同，应分离管理而非在同一 batch 内竞争。</p>
+<h3>洞察二：token 阶段不需要最新算力，可以更便宜、更省电地跑</h3>
+<p><b>观察</b>：A100 vs H100 的 P50 对比中，TTFT 比值 0.51×（coding）/0.54×（conversation），而 TBT 比值仅 0.70×/0.70×——换代硬件对 token 阶段的加速明显更小；且 A100 的单请求成本与能耗不劣于甚至优于 H100（Table IV）。功耗帽实验同理：token 阶段 700→350W 几乎无延迟代价（Fig.9b）。<b>推论</b>：token 池可用旧代 GPU（A100）或降功耗帽的 H100，换取更好的 Perf/$ 与 Perf/W（Insight VII）。</p>
+<h3>洞察三：跨机拆分的主要开销（KV-cache 传输）可以被逐层流水线隐藏</h3>
+<p><b>观察</b>：KV-cache 在 prompt 阶段是逐层产生的；InfiniBand 背板带宽（25–50 GB/s per GPU pair, §II-F）与单层计算时间同量级。<b>推论</b>：在第 i 层算完即异步发起该层 KV 的 one-sided put，与第 i+1 层计算重叠，可将可见传输开销压缩到"最后一层传输 + 同步"的常数项（实测 A100 ≈8ms、H100 ≈5ms，Fig.14），使拆分对用户几乎不可见。</p>
+<h3>洞察四：负载的阶段构成可预测但会漂移，池化结构需要弹性缓冲</h3>
+<p><b>观察</b>：coding trace 中位数 1500 输入 / 13 输出 token，conversation 为 1020 / 129（§III-A, Fig.3）——prompt/token 池配比应随服务类型变化；而 trace 或模型更换时静态配比会失配。<b>推论</b>：在 prompt/token 两个静态池之外设 mixed pool 作为弹性缓冲，机器保留原身份、队列排空即归还，避免碎片化（§IV-A）。</p>
+
+<h2>3. 具体设计</h2>
+<h3>设计一：三池两级调度（CLS + MLS）</h3>
+<p><b>动机</b>：阶段分离后需要集群级的角色分配与请求路由，以及机器级的 batch 决策。<b>做法</b>：cluster-level scheduler（CLS）维护 prompt / token / mixed 三个机器池，按预期负载与输入输出分布初始化配比；路由用 Join-the-Shortest-Queue（以 pending token 数定义队列长），且<b>同时</b>为请求指定 prompt 机与 token 机（以便 KV 传输与 prompt 计算重叠）；队列超阈值时先借 mixed pool，再反向借池并临时转为 mixed；mixed 机队列排空后归还原池；负载长期偏离才做粗粒度 re-purposing。machine-level scheduler（MLS）维护 pending queue、跟踪显存、决定每步 batch 并上报状态。<b>代价/取舍</b>：CLS 是集中点，大集群可能成为 scalability 瓶颈（论文自述，§VII）；池间碎片靠 mixed pool 吸收，但 mixed 机上的混批重新引入 prompt/token 干扰。</p>
+<h3>设计二：逐层 KV-cache 传输流水线（与计算重叠）</h3>
+<p><b>动机</b>：串行传输（prompt 结束→整份 KV 传输→token 才能开始）把传输时延直接加进 TBT 与 E2E（Fig.11a）。<b>做法</b>：基于 vLLM + MSCCL++ 实现：prompt 机用 zero-copy one-sided put 在每层计算结束时立即发送该层 KV，无需 token 机下发 receive；每个请求独立 semaphore（同一条 IB 连接上传输），全部层 put 完成后信号量释放，token 机开始 iteration 1；KV 按 vLLM block 粒度发送并合并同 semaphore 的连续 block 以减少传输次数。小 prompt（H100 上 &lt;512 token）改用串行传输，避免细粒度同步对 TTFT 的干扰。<b>代价/取舍</b>：逐层同步带来计算干扰（小 prompt 上可能抬高 TTFT）；可见开销为最后一层传输 + semaphore 等待（≈8ms A100 / ≈5ms H100，Fig.14），体现为用户侧第二 token 延迟 +16.5%（串行方案为 +64%，Fig.15）。</p>
+<h3>设计三：阶段特异的 batch 策略</h3>
+<p><b>动机</b>：Fig.6 显示两阶段吞吐对 batch 的响应相反。<b>做法</b>：prompt 机 FCFS 且总 batch 上限 2048 token（可配置）；token 机 FCFS 且尽量大批，MLS 跟踪显存、接近耗尽时排队；mixed 机为保 TTFT SLO 让新 prompt 立即执行、必要时抢占 token，并用 age-based 优先级提升与抢占次数上限防饿死。<b>代价/取舍</b>：prompt 池在低负载时会空闲（Fig.17a 中 35 台 prompt 机多数空闲），需要池配比与 mixed pool 补偿。</p>
+<h3>设计四：异构放置与模拟器驱动的 provisioning</h3>
+<p><b>动机</b>：洞察二给出"token 池可用更弱硬件"的空间，但配比与机型组合需要搜索。<b>做法</b>：四种变体——Splitwise-AA（A100+A100）、HH（H100+H100）、HA（H100 prompt + A100 token）、HHcap（H100 prompt + 功耗帽 H100 token，整机约 70% 额定功率、单 GPU 50% 帽，Table V）；用事件驱动模拟器搜索（prompt 机数 × token 机数）设计空间：输入目标集群类型、LLM 性能模型（分段线性，MAPE &lt;3%）、短 trace、SLO（Table VI：TTFT/TBT/E2E 的 P50/P90/P99 共 9 条，相对无竞争 A100 的倍数）、约束与优化目标；输出满足全部 SLO 下的最优配置（例：HH 在 70 RPS 下成本最优为 27 prompt + 3 token，Fig.12）。<b>代价/取舍</b>：provisioning 依赖 trace 分布与性能模型精度；异构池（HA）给 CSP 带来机型碎片管理成本（§VII）。</p>
+
+<h2>4. 原始原理图解读</h2>
+
+<h3>图 A：两阶段推理示例（论文 Fig.1）</h3>
+<div class="fig"><img src="@@FIG:sw_fig1_phases@@" alt="Figure 1">
+<div class="figcap"><b>复述</b>：左侧 iteration 1 将 "Is tomato a fruit?" 全部 prompt token 并行计算，产出首 token "Yes" 与 KV Cache；右侧 iteration 2–4 每步仅以上一 token + KV Cache 为输入，串行生成 "it"、"is"、"EOS"。<b>原理</b>：prompt 阶段的并行度 = prompt 长度（矩阵-矩阵乘，compute-bound）；token 阶段每步并行度 = 1×batch（矩阵-向量乘 + 全量 KV 读，memory-bound）。KV Cache 是两阶段之间唯一的状态载体。<b>对应正文</b>：§II-B 的阶段定义；正是"状态可序列化转移"这一点使阶段可拆分到两台机器——Splitwise 的全部设计建立在 Fig.1 的结构上。</div></div>
+
+<h3>图 B：batching 机制时间线（论文 Fig.2）</h3>
+<div class="fig"><img src="@@FIG:sw_fig2_batching@@" alt="Figure 2">
+<div class="figcap"><b>复述</b>：四条请求的 Gantt 图。(a) request-level：4 个请求整批跑完才接新请求，queuing 长；(b) continuous：每步调度，批内同阶段，等待的 prompt 抢占正在跑的 token（图中 token 块被 prompt 块打断）；(c) mixed：prompt 与 token 同批共存，token 迭代被同批 prompt 拉长但不被打断。<b>原理</b>：抢占换 TTFT、代价是 TBT 尾部；混批换 TBT、代价是每步算力被 prompt 分走。两者都是"同机同池"前提下的折中。<b>对应正文</b>：§II-D；Splitwise 的答案是把折中拆开——prompt 池内无需抢占（全是 prompt），token 池内无需被 prompt 分算力（全是 token），mixed pool 仅在高负载时承担折中。</div></div>
+
+<h3>图 C：batch 利用率 / 吞吐 / 内存特征三联（论文 Fig.4、Fig.6、Fig.7）</h3>
+<div class="fig"><img src="@@FIG:sw_fig4_batchutil@@" alt="Figure 4">
+<div class="figcap"><b>复述</b>：活跃 batch token 数的时间占比 CDF：conversation 约 60–70% 时间 ≤20 token，coding &gt;20% 时间 =1 token。<b>原理</b>：token 阶段每请求只贡献 1 个活跃 token，batch 大小 = 并发请求数；短输出服务（coding）并发窗口内请求少，batch 天然小。<b>对应正文</b>：Insight II；解释为何 token 池要"尽量大批 + 显存上限排队"（设计三）。</div></div>
+<div class="fig"><img src="@@FIG:sw_fig6_throughput@@" alt="Figure 6">
+<div class="figcap"><b>复述</b>：(a) prompt 吞吐随 batch token 数先升后降，2048 后下降；(b) token 吞吐随 batch 单调上升至 64（显存耗尽）。<b>原理</b>：prompt 是 GEMM 主导，过大 batch 触发显存/调度开销；token 是带宽主导，batch 增大摊薄权重读取。<b>对应正文</b>：Insight IV → 设计三的 2048 上限与 token 池大批策略。</div></div>
+<div class="fig"><img src="@@FIG:sw_fig7_memory@@" alt="Figure 7">
+<div class="figcap"><b>复述</b>：BLOOM-176B（模型权重约 350GB 级、8 卡分布）显存占用随 batch 的变化：token 阶段（橙）随 batch 陡峭上升（KV 容量），prompt 阶段（蓝）平缓。<b>原理</b>：token 阶段的显存增量 = 每请求全上下文 KV；prompt 阶段的增量主要是激活。<b>对应正文</b>：Insight V；token 池的容量约束是 MLS 排队阈值的依据。</div></div>
+
+<h3>图 D：功耗特征与功耗帽敏感性（论文 Fig.8、Fig.9）</h3>
+<div class="fig"><img src="@@FIG:sw_fig8_power@@" alt="Figure 8">
+<div class="figcap"><b>复述</b>：归一化 TDP 的功耗随 batch 变化：prompt 阶段（a）随 batch 上升逼近 1.0；token 阶段（b）平坦且显著低于 TDP。<b>原理</b>：compute-bound 阶段吃满算力单元 → 高功耗；memory-bound 阶段算力单元空转 → 低功耗但功耗预算被浪费。<b>对应正文</b>：Insight VI → HHcap 设计的直接依据。</div></div>
+<div class="fig"><img src="@@FIG:sw_fig9_powercap@@" alt="Figure 9">
+<div class="figcap"><b>复述</b>：功耗帽从 700W 降到 200W 时，(a) prompt 阶段 TTFT 显著上升；(b) token 阶段 TBT 在 700→350W（&gt;50% 压帽）几乎不变。<b>原理</b>：压帽削减的是算力频率；token 阶段不需要该算力，故无代价。<b>对应正文</b>：Insight VI/VII → Splitwise-HHcap（token 机单 GPU 50% 帽）。</div></div>
+
+<h3>图 E：系统总览（论文 Fig.10）</h3>
+<div class="fig"><img src="@@FIG:sw_fig10_system@@" alt="Figure 10">
+<div class="figcap"><b>复述</b>：顶层 CLS（①时钟图标）连接三个池：Prompt Pool、Mixed Pool（③云形）、Token Pool；每池内机器含 MLS（②）、pending queue（④）与 8 GPU；prompt 机与 token 机之间经 InfiniBand（⑤）做 KV-cache transfer。<b>原理</b>：编号①–⑤即论文的控制/数据路径：①集群级路由与池管理；②机器级 batch 与显存管理；③弹性缓冲；④本地排队；⑤跨机状态转移（唯一的数据面跨机流量）。<b>对应正文</b>：§IV-A/IV-B/IV-C 的三个设计分别落在①③、②④、⑤上；该图是"控制面集中、数据面点对点"的典型结构。</div></div>
+
+<h3>图 F：KV-cache 传输优化 Gantt（论文 Fig.11）——核心机制图</h3>
+<div class="fig"><img src="@@FIG:sw_fig11_kvtransfer@@" alt="Figure 11">
+<div class="figcap"><b>复述</b>：(a) 串行：Prompt Machine 跑完 Prompt Iteration 1 后，整块 "KV-cache transfer per iteration" 占据关键路径，之后 Token Machine 才能跑 Token Iteration 1；(b) 逐层：传输被切成多条细绿条（per layer），与 prompt 计算并行推进，token 机在最后一层 KV 到达后即开始。<b>原理</b>：KV 逐层产生 ⇒ 逐层可发；只要"单层传输时间 ≤ 下一层计算时间"，除最后一层外全部传输被隐藏；可见开销退化为常数（最后一层传输 + semaphore）。<b>对应正文</b>：§IV-C 与 §VI-A 的 Fig.14/15 量化了该图：可见开销 &lt;7% prompt 计算时间、E2E 仅 +0.8%。</div></div>
+
+<h3>图 G：传输开销实测（论文 Fig.14、Fig.15）</h3>
+<div class="fig"><img src="@@FIG:sw_fig14_transferlat@@" alt="Figure 14">
+<div class="figcap"><b>复述</b>：可见传输时延随 batch prompt 大小变化：串行方案线性增长；逐层方案趋于常数（A100 ≈8ms、H100 ≈5ms），H100 因 400Gbps（A100 200Gbps）快约一倍。<b>原理</b>：逐层重叠后剩余项 = 最后一层 KV 的传输 + 同步，与 prompt 长度弱相关。<b>对应正文</b>：§VI-A；&lt;512 token（H100）切回串行的小 prompt 特例也在此解释（小 prompt 的串行传输本身 &lt; 同步干扰）。</div></div>
+<div class="fig"><img src="@@FIG:sw_fig15_e2e_overhead@@" alt="Figure 15">
+<div class="figcap"><b>复述</b>：coding trace、无 batch、2 机 Splitwise vs 1 机基线的 TTFT/E2E：串行传输的 E2E 开销在大 prompt 下至 3%，逐层仅 0.8%；用户可见的第二 token 延迟 +16.5%（逐层）vs +64%（串行）。<b>原理</b>：传输只影响"第二 token"这一个间隔，其余 token 间隔不受影响，故 E2E 占比小。<b>对应正文</b>：§VI-A 的端到端结论：拆分对用户"几乎不可感知"。</div></div>
+
+<h2>5. 技术点前后对比</h2>
+
+<h3>技术点一：阶段分离（动机：两阶段计算特征差异）</h3>
+<h4>架构视图（前 / 后）</h4>
+<div class="fig"><svg viewBox="0 0 960 300" width="960" height="300">
+<rect x="8" y="8" width="452" height="284" rx="10" fill="#fbfcfe" stroke="#d8e0e8"/>
+<text x="24" y="32" font-size="14" font-weight="700" fill="#0f5c8a">前：同构集群 + mixed batching</text>
+<rect x="28" y="48" width="180" height="34" rx="6" fill="#eef2f6" stroke="#94a3b8"/>
+<text x="38" y="70" font-size="12">请求队列（P/T 混合到达）</text>
+<rect x="28" y="96" width="120" height="52" rx="6" fill="#fff" stroke="#0f5c8a"/>
+<text x="40" y="118" font-size="12">machine 1</text><text x="40" y="136" font-size="11" fill="#5b6b7c">8×GPU 混批</text>
+<rect x="158" y="96" width="120" height="52" rx="6" fill="#fff" stroke="#0f5c8a"/>
+<text x="170" y="118" font-size="12">machine 2</text><text x="170" y="136" font-size="11" fill="#5b6b7c">8×GPU 混批</text>
+<rect x="288" y="96" width="120" height="52" rx="6" fill="#fff" stroke="#0f5c8a"/>
+<text x="300" y="118" font-size="12">machine N</text><text x="300" y="136" font-size="11" fill="#5b6b7c">8×GPU 混批</text>
+<line x1="118" y1="82" x2="88" y2="96" stroke="#94a3b8"/><line x1="118" y1="82" x2="218" y2="96" stroke="#94a3b8"/><line x1="118" y1="82" x2="348" y2="96" stroke="#94a3b8"/>
+<rect x="28" y="164" width="380" height="52" rx="6" fill="#fef3c7" stroke="#b45309"/>
+<text x="40" y="184" font-size="12">同一 batch 内：prompt 抢占/挤占 token</text>
+<text x="40" y="204" font-size="11" fill="#b45309">→ TBT 尾部恶化；batch ≤20 token 占 60–70% 时间（Fig.4）</text>
+<text x="28" y="246" font-size="11" fill="#5b6b7c">硬件：全部最新 GPU（H100 @700W）；batch 策略两阶段共用</text>
+<text x="28" y="266" font-size="11" fill="#5b6b7c">功耗预算被平坦的 token 阶段浪费（Fig.8b）</text>
+<rect x="500" y="8" width="452" height="284" rx="10" fill="#fbfcfe" stroke="#d8e0e8"/>
+<text x="516" y="32" font-size="14" font-weight="700" fill="#0f5c8a">后：Splitwise 三池分离</text>
+<rect x="640" y="44" width="180" height="30" rx="6" fill="#eaf3f9" stroke="#0f5c8a"/>
+<text x="668" y="64" font-size="12">CLS：JSQ 路由 + 池管理</text>
+<rect x="516" y="92" width="128" height="56" rx="6" fill="#0f5c8a"/>
+<text x="530" y="114" font-size="12" fill="#fff">Prompt Pool</text><text x="530" y="132" font-size="11" fill="#dbeafe">FCFS, batch≤2048 tok</text>
+<rect x="666" y="92" width="128" height="56" rx="6" fill="#94a3b8"/>
+<text x="686" y="114" font-size="12" fill="#fff">Mixed Pool</text><text x="682" y="132" font-size="11" fill="#f1f5f9">弹性缓冲, 保留身份</text>
+<rect x="816" y="92" width="128" height="56" rx="6" fill="#c2661b"/>
+<text x="834" y="114" font-size="12" fill="#fff">Token Pool</text><text x="828" y="132" font-size="11" fill="#ffedd5">continuous, 大批至显存</text>
+<line x1="700" y1="74" x2="580" y2="92" stroke="#0f5c8a"/><line x1="730" y1="74" x2="730" y2="92" stroke="#0f5c8a"/><line x1="760" y1="74" x2="880" y2="92" stroke="#0f5c8a"/>
+<path d="M 644 120 C 700 150 760 150 816 120" fill="none" stroke="#16a34a" stroke-width="2" marker-end="url(#arw)"/>
+<text x="664" y="166" font-size="11" fill="#16a34a">KV-cache：逐层 one-sided put（InfiniBand）</text>
+<rect x="516" y="184" width="428" height="46" rx="6" fill="#eaf3f9" stroke="#0f5c8a"/>
+<text x="528" y="203" font-size="12">prompt 池内无抢占；token 池内无 prompt 分算力</text>
+<text x="528" y="221" font-size="11" fill="#5b6b7c">机型/功耗帽按池独立选择（AA/HH/HA/HHcap, Table V）</text>
+<text x="516" y="256" font-size="11" fill="#5b6b7c">变化组件：池结构（新增）、CLS 路由（新增）、</text>
+<text x="516" y="274" font-size="11" fill="#5b6b7c">MLS batch 策略（按角色分化）、跨机 KV 数据面（新增）</text>
+<defs><marker id="arw" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#16a34a"/></marker></defs>
+</svg>
+<div class="figcap">架构对比：左为同构混批集群（干扰源：同 batch 内两阶段竞争）；右为 Splitwise 三池结构（干扰被池边界隔离，跨机状态转移由 KV 数据面承担）。</div></div>
+<h4>场景视图（前 / 后）</h4>
+<div class="scen"><div><h5>前：单一池服务混合负载</h5><ul>
+<li>负载：conversation（中位 1020 入 / 129 出）与 coding（1500 入 / 13 出）混合到达（Fig.3）。</li>
+<li>SLO：TTFT/TBT/E2E 的 P50/P90/P99 九条（Table VI）。</li>
+<li>痛点：高负载下大 prompt 与 token 同批 → TBT 抬升（Fig.16 中 Baseline-H100 在高 RPS 下 TBT 超 SLO）。</li></ul></div>
+<div><h5>后：按阶段分池服务</h5><ul>
+<li>prompt 池专服 TTFT 敏感的交互请求；token 池专服吞吐敏感的长生成。</li>
+<li>池配比随分布调整：coding → HH (35P,5T)；conversation → HH (25P,15T)（§VI-B）。</li>
+<li>高负载时 mixed pool 吸收溢出（Fig.16a 中 &gt;90 RPS 后 H100 跳入 mixed 池压低 TBT）。</li></ul></div></div>
+<h4>时序图：混批干扰 vs 分池隔离</h4>
+<div class="fig"><svg viewBox="0 0 960 260" width="960" height="260">
+<text x="20" y="24" font-size="13" font-weight="700" fill="#0f5c8a">前：单机 mixed batching（时间轴 →）</text>
+<rect x="20" y="36" width="90" height="30" rx="4" fill="#0f5c8a"/><text x="30" y="56" font-size="11" fill="#fff">P1 prompt</text>
+<rect x="112" y="36" width="46" height="30" rx="4" fill="#c2661b"/><text x="118" y="56" font-size="11" fill="#fff">T1</text>
+<rect x="160" y="36" width="46" height="30" rx="4" fill="#c2661b"/><text x="166" y="56" font-size="11" fill="#fff">T1</text>
+<rect x="208" y="36" width="120" height="30" rx="4" fill="#0f5c8a"/><text x="216" y="56" font-size="11" fill="#fff">P2 到达, 同批/抢占</text>
+<rect x="330" y="36" width="86" height="30" rx="4" fill="#f3c07b"/><text x="336" y="56" font-size="11">T1 被拉长</text>
+<rect x="418" y="36" width="46" height="30" rx="4" fill="#c2661b"/><text x="424" y="56" font-size="11" fill="#fff">T1</text>
+<text x="208" y="86" font-size="11" fill="#b45309">token 迭代间隔（TBT）被同批 prompt 抬高 → P99 TBT 恶化（§II-D）</text>
+<text x="20" y="122" font-size="13" font-weight="700" fill="#0f5c8a">后：Splitwise 分池（两行泳道）</text>
+<text x="20" y="146" font-size="11" fill="#5b6b7c">Prompt 机</text>
+<rect x="110" y="132" width="90" height="26" rx="4" fill="#0f5c8a"/><text x="120" y="149" font-size="11" fill="#fff">P1 prompt</text>
+<rect x="204" y="132" width="90" height="26" rx="4" fill="#0f5c8a"/><text x="214" y="149" font-size="11" fill="#fff">P2 prompt</text>
+<rect x="298" y="132" width="90" height="26" rx="4" fill="#0f5c8a"/><text x="308" y="149" font-size="11" fill="#fff">P3 prompt</text>
+<text x="20" y="186" font-size="11" fill="#5b6b7c">Token 机</text>
+<rect x="110" y="172" width="34" height="26" rx="4" fill="#e2e8f0" stroke="#94a3b8"/><text x="114" y="189" font-size="10">等KV</text>
+<rect x="146" y="172" width="60" height="26" rx="4" fill="#c2661b"/><text x="152" y="189" font-size="11" fill="#fff">T1 iter1</text>
+<rect x="208" y="172" width="60" height="26" rx="4" fill="#c2661b"/><text x="214" y="189" font-size="11" fill="#fff">T1 iter2</text>
+<rect x="270" y="172" width="60" height="26" rx="4" fill="#c2661b"/><text x="276" y="189" font-size="11" fill="#fff">T1 iter3</text>
+<rect x="332" y="172" width="60" height="26" rx="4" fill="#c2661b"/><text x="338" y="189" font-size="11" fill="#fff">T2 iter1</text>
+<path d="M 200 145 C 220 160 130 160 128 172" fill="none" stroke="#16a34a" stroke-width="1.6" marker-end="url(#arw2)"/>
+<text x="420" y="150" font-size="11" fill="#16a34a">KV 逐层传输与 P1 计算重叠;</text>
+<text x="420" y="166" font-size="11" fill="#16a34a">可见等待 ≈5–8ms（Fig.14）</text>
+<text x="110" y="226" font-size="11" fill="#5b6b7c">token 迭代间隔只受同池 token batch 影响 → TBT 稳定; prompt 池内无抢占需求</text>
+<defs><marker id="arw2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#16a34a"/></marker></defs>
+</svg>
+<div class="figcap">时序对比：前的 TBT 干扰源（prompt 插入）在后被池边界消除；新增的唯一等待是 KV 就绪（常数级）。</div></div>
+<h4>IPO 变化表</h4>
+<table><tr><th style="width:60px"></th><th>前（同机混批）</th><th>后（Splitwise 分池）</th></tr>
+<tr><td><b>Input</b></td><td>请求流（P/T 混合）进入单一 pending queue；batch 内同时含 prompt token 组与单 token 流</td><td>同一请求流被 CLS 拆成两条逻辑流：prompt 任务入 prompt 池队列、token 任务入 token 池队列（同时指派机器对）</td></tr>
+<tr><td><b>Process</b></td><td>每步调度在混合 batch 上执行；prompt 与 token 竞争同批算力与显存；抢占/混批二选一</td><td>prompt 池：FCFS、batch≤2048 token；token 池：FCFS、大批至显存阈值；mixed 池仅高负载启用；控制流增加 CLS↔MLS 状态上报</td></tr>
+<tr><td><b>Output</b></td><td>TTFT/TBT 互相耦合：保 TTFT 则 TBT 尾部恶化（Fig.2b），保 TBT 则 TTFT 升高（Fig.2c）</td><td>TTFT 与 TBT 解耦：九条 SLO 下吞吐提升（iso-power：AA 2.15× vs Baseline-A100，Fig.18a）；代价是跨机 KV 传输与池碎片管理</td></tr></table>
+
+<h3>技术点二：KV 迁移与计算重叠流水线（逐层传输）</h3>
+<h4>架构视图（前 / 后）</h4>
+<div class="fig"><svg viewBox="0 0 960 280" width="960" height="280">
+<rect x="8" y="8" width="452" height="264" rx="10" fill="#fbfcfe" stroke="#d8e0e8"/>
+<text x="24" y="32" font-size="14" font-weight="700" fill="#0f5c8a">前：串行传输（传输在关键路径）</text>
+<rect x="28" y="52" width="120" height="44" rx="6" fill="#0f5c8a"/><text x="40" y="72" font-size="12" fill="#fff">prompt 计算</text><text x="40" y="88" font-size="10" fill="#dbeafe">L1…Ln 全部层</text>
+<rect x="160" y="52" width="130" height="44" rx="6" fill="#b91c1c"/><text x="170" y="72" font-size="12" fill="#fff">整份 KV 传输</text><text x="170" y="88" font-size="10" fill="#fee2e2">串行, 阻塞 token</text>
+<rect x="302" y="52" width="110" height="44" rx="6" fill="#c2661b"/><text x="314" y="72" font-size="12" fill="#fff">token iter1</text>
+<line x1="148" y1="74" x2="160" y2="74" stroke="#334155" marker-end="url(#arw3)"/>
+<line x1="290" y1="74" x2="302" y2="74" stroke="#334155" marker-end="url(#arw3)"/>
+<text x="28" y="120" font-size="11" fill="#b45309">传输时延 ∝ prompt 长度 × KV 字节 / 带宽; 直接计入 TBT 与 E2E</text>
+<text x="28" y="140" font-size="11" fill="#b45309">实测: 串行方案 E2E 开销至 3%, 第二 token +64%（Fig.15）</text>
+<rect x="28" y="160" width="392" height="40" rx="6" fill="#eef2f6" stroke="#94a3b8"/>
+<text x="40" y="184" font-size="11">数据面: vLLM 生成 KV → 一次性 put → semaphore → token 机读</text>
+<rect x="500" y="8" width="452" height="264" rx="10" fill="#fbfcfe" stroke="#d8e0e8"/>
+<text x="516" y="32" font-size="14" font-weight="700" fill="#0f5c8a">后：逐层流水线（传输离开关键路径）</text>
+<rect x="516" y="52" width="60" height="34" rx="4" fill="#0f5c8a"/><text x="528" y="73" font-size="11" fill="#fff">L1</text>
+<rect x="580" y="52" width="60" height="34" rx="4" fill="#0f5c8a"/><text x="592" y="73" font-size="11" fill="#fff">L2</text>
+<rect x="644" y="52" width="60" height="34" rx="4" fill="#0f5c8a"/><text x="656" y="73" font-size="11" fill="#fff">L3</text>
+<rect x="708" y="52" width="24" height="34" rx="4" fill="#fff" stroke="#0f5c8a"/><text x="713" y="73" font-size="11">…</text>
+<rect x="736" y="52" width="60" height="34" rx="4" fill="#0f5c8a"/><text x="748" y="73" font-size="11" fill="#fff">Ln</text>
+<rect x="580" y="98" width="60" height="26" rx="4" fill="#16a34a"/><text x="588" y="115" font-size="10" fill="#fff">put KV1</text>
+<rect x="644" y="98" width="60" height="26" rx="4" fill="#16a34a"/><text x="652" y="115" font-size="10" fill="#fff">put KV2</text>
+<rect x="708" y="98" width="24" height="26" rx="4" fill="#dcfce7" stroke="#16a34a"/>
+<rect x="736" y="98" width="60" height="26" rx="4" fill="#16a34a"/><text x="744" y="115" font-size="10" fill="#fff">put KVn</text>
+<line x1="546" y1="86" x2="596" y2="98" stroke="#16a34a"/><line x1="610" y1="86" x2="660" y2="98" stroke="#16a34a"/><line x1="766" y1="86" x2="766" y2="98" stroke="#16a34a"/>
+<rect x="806" y="98" width="70" height="26" rx="4" fill="#c2661b"/><text x="812" y="115" font-size="10" fill="#fff">token iter1</text>
+<line x1="796" y1="111" x2="806" y2="111" stroke="#334155" marker-end="url(#arw3)"/>
+<text x="516" y="146" font-size="11" fill="#16a34a">put 与下一层计算并行; 隐藏条件: t_put(层) ≤ t_compute(下一层)</text>
+<text x="516" y="166" font-size="11" fill="#5b6b7c">剩余可见项 = 最后一层 put + semaphore ≈ 8ms(A100)/5ms(H100)（Fig.14）</text>
+<rect x="516" y="182" width="428" height="40" rx="6" fill="#eaf3f9" stroke="#0f5c8a"/>
+<text x="528" y="199" font-size="11">数据面: MSCCL++ zero-copy one-sided put（每层触发, 无需对端 receive）</text>
+<text x="528" y="215" font-size="11">同步: 每请求独立 semaphore, 与数据同 IB 连接; block 级合并连续块</text>
+<text x="516" y="246" font-size="11" fill="#5b6b7c">变化组件: 传输触发点（迭代末 → 每层末）、同步原语（新增 semaphore）、</text>
+<text x="516" y="262" font-size="11" fill="#5b6b7c">小 prompt（&lt;512 tok, H100）回退串行以避免同步干扰 TTFT</text>
+<defs><marker id="arw3" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#334155"/></marker></defs>
+</svg>
+<div class="figcap">数据路径对比：传输从"迭代级串行门"变为"层级异步流"，关键路径只剩最后一层。</div></div>
+<h4>场景视图（前 / 后）</h4>
+<div class="scen"><div><h5>前：跨机拆分不可行</h5><ul>
+<li>大 prompt（coding 中位 1500 tok）整份 KV 在迭代末发送：传输时延随长度线性增长（Fig.14 串行曲线）。</li>
+<li>串行传输使第二 token 延迟 +64%（Fig.15），交互场景可感知。</li>
+<li>结论：无重叠时，跨机拆分的开销吃掉分池收益。</li></ul></div>
+<div><h5>后：拆分开销近不可见</h5><ul>
+<li>背板 InfiniBand 25 GB/s（A100 对）/ 50 GB/s（H100 对）承载逐层 put（§V-A）。</li>
+<li>可见开销 &lt;7% prompt 计算时间；E2E +0.8%；第二 token +16.5%（Fig.14/15）。</li>
+<li>附带收益：token 机可提前开始、prompt 机 KV 显存提前释放（§IV-C）。</li></ul></div></div>
+<h4>时序图：逐层 KV 传输与下一层计算重叠</h4>
+<div class="fig"><svg viewBox="0 0 960 300" width="960" height="300">
+<text x="20" y="22" font-size="13" font-weight="700" fill="#0f5c8a">泳道时序（单请求, n 层模型）</text>
+<text x="20" y="52" font-size="11" fill="#5b6b7c">Prompt GPU</text>
+<rect x="120" y="38" width="70" height="26" rx="4" fill="#0f5c8a"/><text x="132" y="55" font-size="10" fill="#fff">compute L1</text>
+<rect x="192" y="38" width="70" height="26" rx="4" fill="#0f5c8a"/><text x="204" y="55" font-size="10" fill="#fff">compute L2</text>
+<rect x="264" y="38" width="70" height="26" rx="4" fill="#0f5c8a"/><text x="276" y="55" font-size="10" fill="#fff">compute L3</text>
+<rect x="336" y="38" width="30" height="26" rx="4" fill="#fff" stroke="#0f5c8a"/><text x="343" y="55" font-size="10">…</text>
+<rect x="368" y="38" width="70" height="26" rx="4" fill="#0f5c8a"/><text x="378" y="55" font-size="10" fill="#fff">compute Ln</text>
+<text x="20" y="96" font-size="11" fill="#5b6b7c">IB NIC（put 流）</text>
+<rect x="192" y="82" width="70" height="22" rx="4" fill="#16a34a"/><text x="202" y="97" font-size="10" fill="#fff">put KV(L1)</text>
+<rect x="264" y="82" width="70" height="22" rx="4" fill="#16a34a"/><text x="274" y="97" font-size="10" fill="#fff">put KV(L2)</text>
+<rect x="336" y="82" width="30" height="22" rx="4" fill="#dcfce7" stroke="#16a34a"/>
+<rect x="368" y="82" width="70" height="22" rx="4" fill="#16a34a"/><text x="378" y="97" font-size="10" fill="#fff">put KV(Ln)</text>
+<rect x="440" y="82" width="46" height="22" rx="4" fill="#f59e0b"/><text x="446" y="97" font-size="10" fill="#fff">sem↑</text>
+<text x="20" y="140" font-size="11" fill="#5b6b7c">Token GPU</text>
+<rect x="120" y="126" width="366" height="22" rx="4" fill="#e2e8f0" stroke="#94a3b8"/><text x="130" y="141" font-size="10">空闲 / 处理其他请求（等 semaphore）</text>
+<rect x="488" y="126" width="70" height="22" rx="4" fill="#c2661b"/><text x="496" y="141" font-size="10" fill="#fff">token iter1</text>
+<rect x="560" y="126" width="70" height="22" rx="4" fill="#c2661b"/><text x="568" y="141" font-size="10" fill="#fff">token iter2</text>
+<line x1="463" y1="104" x2="488" y2="126" stroke="#f59e0b" marker-end="url(#arw4)"/>
+<line x1="155" y1="64" x2="192" y2="82" stroke="#16a34a"/><line x1="227" y1="64" x2="264" y2="82" stroke="#16a34a"/><line x1="403" y1="64" x2="403" y2="82" stroke="#16a34a"/>
+<text x="560" y="60" font-size="11" fill="#16a34a">重叠区: put KV(Li) ∥ compute L(i+1)</text>
+<text x="560" y="78" font-size="11" fill="#5b6b7c">未重叠尾部: put KV(Ln) + sem ≈ 5–8ms</text>
+<line x1="120" y1="180" x2="880" y2="180" stroke="#94a3b8"/>
+<text x="120" y="198" font-size="10" fill="#5b6b7c">t0</text><text x="440" y="198" font-size="10" fill="#5b6b7c">t=TTFT(单机)≈同</text><text x="488" y="198" font-size="10" fill="#5b6b7c">t+5–8ms</text>
+<text x="20" y="228" font-size="11" fill="#5b6b7c">依赖关系: compute L(i+1) 不依赖 put KV(Li)（KV 已落盘于本机 HBM, put 为 DMA 读）;</text>
+<text x="20" y="246" font-size="11" fill="#5b6b7c">token iter1 依赖 sem↑（全部层就绪）; iter2+ 只依赖本机 KV, 与网络无关。</text>
+<text x="20" y="272" font-size="11" fill="#b45309">正确性: 逐层 put 需 per-layer 细粒度同步; 小 prompt 回退串行（同步干扰 &gt; 重叠收益）。</text>
+<defs><marker id="arw4" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#f59e0b"/></marker></defs>
+</svg>
+<div class="figcap">真实依赖：计算流与 put 流仅在第 i 层结束点耦合一次；token 侧唯一同步点是 semaphore。</div></div>
+<h4>IPO 变化表</h4>
+<table><tr><th style="width:60px"></th><th>前（串行传输）</th><th>后（逐层重叠）</th></tr>
+<tr><td><b>Input</b></td><td>完整 KV-cache（n 层全部生成完毕后）作为单一传输对象</td><td>每层 KV 块（vLLM block 粒度, 连续块合并）作为独立传输对象, 层末即就绪</td></tr>
+<tr><td><b>Process</b></td><td>prompt 迭代结束 → 阻塞式整份 put → 对端 receive → 开始 token；控制流单线程串行</td><td>层末触发异步 one-sided put（MSCCL++）∥ 下一层 compute；每请求 semaphore 计数层数；&lt;512 tok 回退串行</td></tr>
+<tr><td><b>Output</b></td><td>传输时延 = f(KV 字节, 带宽) 全额计入第二 token：+64%；E2E 至 +3%（Fig.15）</td><td>可见时延 = 常数尾项 5–8ms：第二 token +16.5%、E2E +0.8%（Fig.15）；token 机提前启动、prompt 机显存提前释放</td></tr></table>
+
+<h3>技术点三：异构硬件放置（机型 / 功耗帽按池选择）</h3>
+<h4>架构视图（前 / 后）</h4>
+<div class="fig"><svg viewBox="0 0 960 260" width="960" height="260">
+<rect x="8" y="8" width="452" height="244" rx="10" fill="#fbfcfe" stroke="#d8e0e8"/>
+<text x="24" y="32" font-size="14" font-weight="700" fill="#0f5c8a">前：同构集群（单一机型/全额功耗）</text>
+<g font-size="11">
+<rect x="28" y="50" width="52" height="40" rx="4" fill="#334155"/><text x="36" y="74" fill="#fff">H100</text>
+<rect x="86" y="50" width="52" height="40" rx="4" fill="#334155"/><text x="94" y="74" fill="#fff">H100</text>
+<rect x="144" y="50" width="52" height="40" rx="4" fill="#334155"/><text x="152" y="74" fill="#fff">H100</text>
+<rect x="202" y="50" width="52" height="40" rx="4" fill="#334155"/><text x="210" y="74" fill="#fff">H100</text>
+<rect x="260" y="50" width="52" height="40" rx="4" fill="#e2e8f0" stroke="#94a3b8"/><text x="272" y="74">…</text>
+</g>
+<text x="28" y="112" font-size="11" fill="#5b6b7c">iso-power 预算 = 40× DGX-H100（或 70× DGX-A100）</text>
+<text x="28" y="132" font-size="11" fill="#b45309">token 阶段功耗平坦（Fig.8b）→ 700W 额定被浪费;</text>
+<text x="28" y="150" font-size="11" fill="#b45309">A100 的 TBT 仅比 H100 慢 1/0.70（Table IV）却便宜 2.16×/hr（Table I）</text>
+<rect x="500" y="8" width="452" height="244" rx="10" fill="#fbfcfe" stroke="#d8e0e8"/>
+<text x="516" y="32" font-size="14" font-weight="700" fill="#0f5c8a">后：按池异构（Table V 四变体）</text>
+<rect x="516" y="50" width="150" height="44" rx="6" fill="#0f5c8a"/>
+<text x="528" y="68" font-size="11" fill="#fff">Prompt 池: DGX-H100</text><text x="528" y="84" font-size="10" fill="#dbeafe">全额 700W/GPU, 成本 2.35×</text>
+<rect x="686" y="50" width="150" height="44" rx="6" fill="#c2661b"/>
+<text x="698" y="68" font-size="11" fill="#fff">Token 池（HHcap）</text><text x="698" y="84" font-size="10" fill="#ffedd5">帽 350W/GPU, 整机功率 1.23×</text>
+<rect x="686" y="104" width="150" height="44" rx="6" fill="#7c5a3a"/>
+<text x="698" y="122" font-size="11" fill="#fff">Token 池（HA）</text><text x="698" y="138" font-size="10" fill="#fde8d7">DGX-A100, 成本 1×, 功率 1×</text>
+<text x="516" y="170" font-size="11" fill="#16a34a">HHcap: 同吞吐同成本, 供电 −25%（Fig.19a）</text>
+<text x="516" y="188" font-size="11" fill="#16a34a">HA: iso-power 下 1.18× 吞吐 @ −10% 成本（Fig.18a）</text>
+<text x="516" y="206" font-size="11" fill="#16a34a">AA: iso-cost 下 1.4× 吞吐 vs Baseline-H100（Fig.18b）</text>
+<text x="516" y="232" font-size="11" fill="#5b6b7c">变化组件: 机器角色绑定机型/功耗帽; provisioning 搜索空间增加机型维度</text>
+</svg>
+<div class="figcap">放置对比：前为"一种机器服务两种计算问题"；后为"每种计算问题匹配其性价比/功耗比最优的硬件"。</div></div>
+<h4>场景视图（前 / 后）</h4>
+<div class="scen"><div><h5>前：CSP 视角的功耗墙</h5><ul>
+<li>数据中心供电封顶：iso-power 预算下只能选 40×H100 或 70×A100（§VI-B）。</li>
+<li>token 阶段功耗不随 batch 变化（Fig.8b），全额功耗帽 = 预算浪费。</li>
+<li>用户视角：H100 单价 $38/hr vs A100 $17.6/hr（Table I），但同构集群无法混搭。</li></ul></div>
+<div><h5>后：池级硬件选型</h5><ul>
+<li>HHcap：token 池压帽（单 GPU 50%）→ 同吞吐同成本供电 −25%（Fig.19a），CSP 可在同机房塞更多 GPU。</li>
+<li>HA：token 池用 A100 → iso-power 1.18× 吞吐、成本 −10%（Fig.18a）；适合能拿到旧卡的用户。</li>
+<li>AA：全 A100 → iso-cost 1.4× 吞吐（+25% 功耗、2× 空间），面向只关心吞吐/可得性的用户（§VI-C）。</li></ul></div></div>
+<h4>流程图：provisioning 搜索（模拟器驱动）</h4>
+<div class="fig"><svg viewBox="0 0 960 220" width="960" height="220">
+<rect x="20" y="30" width="150" height="60" rx="8" fill="#eef2f6" stroke="#94a3b8"/>
+<text x="32" y="52" font-size="11">输入: 集群变体(AA/HH/</text><text x="32" y="68" font-size="11">HA/HHcap) + 性能模型</text><text x="32" y="84" font-size="11">(MAPE&lt;3%) + 短 trace</text>
+<rect x="200" y="30" width="140" height="60" rx="8" fill="#eef2f6" stroke="#94a3b8"/>
+<text x="212" y="52" font-size="11">输入: SLO 九条</text><text x="212" y="68" font-size="11">(Table VI) + 约束</text><text x="212" y="84" font-size="11">(如峰值 RPS) + 目标</text>
+<rect x="370" y="30" width="160" height="60" rx="8" fill="#eaf3f9" stroke="#0f5c8a"/>
+<text x="382" y="52" font-size="11">事件驱动模拟器:</text><text x="382" y="68" font-size="11">池/MLS/显存/队列/</text><text x="382" y="84" font-size="11">KV 传输 全建模</text>
+<rect x="560" y="30" width="150" height="60" rx="8" fill="#eaf3f9" stroke="#0f5c8a"/>
+<text x="572" y="52" font-size="11">SLO 过滤: 9/9 满足</text><text x="572" y="68" font-size="11">→ 可行配置集合</text><text x="572" y="84" font-size="11">(P/T 机数二维网格)</text>
+<rect x="740" y="30" width="190" height="60" rx="8" fill="#0f5c8a"/>
+<text x="752" y="52" font-size="11" fill="#fff">目标优化: cost/power/</text><text x="752" y="68" font-size="11" fill="#fff">throughput → ⋆ 配置</text><text x="752" y="84" font-size="11" fill="#dbeafe">例: HH@70RPS → 27P+3T</text>
+<line x1="170" y1="60" x2="200" y2="60" stroke="#334155" marker-end="url(#arw5)"/>
+<line x1="340" y1="60" x2="370" y2="60" stroke="#334155" marker-end="url(#arw5)"/>
+<line x1="530" y1="60" x2="560" y2="60" stroke="#334155" marker-end="url(#arw5)"/>
+<line x1="710" y1="60" x2="740" y2="60" stroke="#334155" marker-end="url(#arw5)"/>
+<rect x="370" y="120" width="560" height="70" rx="8" fill="#fff" stroke="#d8e0e8"/>
+<text x="382" y="142" font-size="11" fill="#5b6b7c">校验环: 硬件实测 ↔ 性能模型（MAPE&lt;3%, 80:20 split）; 模拟器 ↔ 生产负载 &gt;50K 迭代端到端校验（§V-B）</text>
+<text x="382" y="162" font-size="11" fill="#5b6b7c">输出用途: iso-power / iso-cost / iso-throughput 三类集群设计（§VI-B/VI-C）</text>
+<text x="382" y="182" font-size="11" fill="#5b6b7c">工作负载漂移时: mixed pool 在线吸收; 长期偏离才 re-purpose（§IV-A）</text>
+<line x1="650" y1="90" x2="650" y2="120" stroke="#94a3b8" marker-end="url(#arw5)"/>
+<defs><marker id="arw5" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#334155"/></marker></defs>
+</svg>
+<div class="figcap">provisioning 流程：搜索空间 = (prompt 机数 × token 机数) × 机型组合；SLO 为硬约束，成本/功耗/吞吐为目标函数（Fig.12 示例）。</div></div>
+<h4>IPO 变化表</h4>
+<table><tr><th style="width:60px"></th><th>前（同构放置）</th><th>后（按池异构）</th></tr>
+<tr><td><b>Input</b></td><td>单一机型集合 + 统一功耗帽；provisioning 只搜机器总数</td><td>机型×功耗帽×池角色的组合空间（AA/HH/HA/HHcap, Table V）+ trace 分布 + 九条 SLO</td></tr>
+<tr><td><b>Process</b></td><td>所有机器 mixed batching；功耗预算按额定 TDP  provision（token 阶段浪费平坦功耗）</td><td>模拟器在二维网格上搜 (P,T) 机数并过滤 SLO，按目标取 ⋆；token 池压帽或降代（Table V: HHcap token 功率 1.23× vs HH 1.75×）</td></tr>
+<tr><td><b>Output</b></td><td>iso-power 40×H100 / 70×A100 的吞吐上限；成本与功耗线性绑定机型</td><td>同功耗同成本 2.35× 吞吐、或 1.4× 吞吐 @ −20% 成本（Abstract）；同吞吐 −25% 供电（HHcap, Fig.19a）；代价：异构池碎片管理、HA 的 H100–A100 IB 互联可得性（§VII）</td></tr></table>
+
+<h2>6. 测试评估</h2>
+<h3>实验设置</h3>
+<ul>
+<li><b>硬件实现</b>：vLLM + 自研 KV 传输（MSCCL++），跑在 Azure 上 2× DGX-A100 + 2× DGX-H100 VM（InfiniBand：H100 对 400Gbps、A100 对 200Gbps）；自实现 mixed continuous batching 作为单机基线（§V-A）。</li>
+<li><b>模拟器</b>：事件驱动，建模池/MLS/显存/队列/KV 传输；性能模型为分段线性（MAPE &lt;3%，80:20 split），并用生产负载 &gt;50K 迭代端到端校验（§V-B）。</li>
+<li><b>负载</b>：Azure 生产 trace（coding / conversation，2023-11-11），Poisson 到达率调负载；模型 BLOOM-176B、Llama2-70B（Table III）。</li>
+<li><b>基线</b>：Baseline-A100 / Baseline-H100（同构集群 + mixed batching）；SLO 为 Table VI 的九条（相对无竞争 DGX-A100 的倍数）。</li>
+</ul>
+<h3>关键结果数字</h3>
+<table><tr><th>维度</th><th>数字</th><th>出处</th></tr>
+<tr><td>传输可见开销</td><td>&lt;7% prompt 计算时间；逐层尾项 ≈8ms(A100)/5ms(H100)</td><td>§VI-A, Fig.14</td></tr>
+<tr><td>端到端传输代价</td><td>E2E +0.8%（逐层）vs +3%（串行）；第二 token +16.5% vs +64%</td><td>§VI-A, Fig.15</td></tr>
+<tr><td>iso-power 吞吐优化（conversation）</td><td>Splitwise-AA 2.15× 吞吐 @ 同功耗同成本（vs Baseline-A100）；Splitwise-HA 1.18× 吞吐 @ −10% 成本同功耗</td><td>§VI-B, Fig.18a</td></tr>
+<tr><td>iso-cost 吞吐优化</td><td>Splitwise-AA 1.4× 吞吐 vs Baseline-H100（+25% 功耗、2× 空间）</td><td>§VI-C, Fig.18b</td></tr>
+<tr><td>iso-throughput 功耗优化</td><td>Splitwise-HHcap 同吞吐 @ −25% 供电、同成本同空间（vs Baseline-H100）</td><td>§VI-C, Fig.19a</td></tr>
+<tr><td>iso-throughput 成本优化</td><td>Splitwise-AA 同吞吐 @ −25% 成本（vs Baseline-H100）</td><td>§VI-C, Fig.19b</td></tr>
+<tr><td>headline（摘要/结论口径）</td><td>1.4× 吞吐 @ −20% 成本；同成本同功耗 2.35× 吞吐；结论另报同成本 −15% 功耗 1.76× 吞吐</td><td>Abstract; §IX</td></tr>
+<tr><td>负载/模型漂移鲁棒性</td><td>conversation 跑在 coding 优化集群：AA/HH 无损失，HA/HHcap 吞吐 −7%；Llama-70B 跑在 BLOOM 优化集群：全设计优于基线</td><td>§VI-D, Fig.20</td></tr>
+<tr><td>批处理作业（压满）</td><td>Baseline-A100 与 Splitwise-AA 0.89 RPS/$ 最优；HH 与 Baseline-H100 0.75 RPS/$（高负载下 Splitwise 退化为全 mixed 池）</td><td>§VI-E</td></tr>
+</table>
+<h3>收益来源归因</h3>
+<ul>
+<li><b>理论机制贡献</b>：① 池边界消除混批干扰 → token 池可大批至显存上限（Fig.6b 的吞吐曲线形状决定上限）；② 逐层重叠把传输从 O(KV 字节/带宽) 的全额关键路径压缩为常数尾项（Fig.11b 的流水线结构决定）；③ 功耗帽/机型按池匹配 → 每瓦/每美元吞吐改善（Fig.8/9 的功耗曲线形状决定）。</li>
+<li><b>实验观测贡献</b>：2.15×/1.18×/1.4×/−25%/2.35× 等倍数来自模拟器在生产 trace 分布 + 九条 SLO 约束下的 provisioning 对比（§VI-B/C），是"机制 × 负载分布 × SLO 紧度"的联合结果，不应外推到别的 SLO 定义。</li>
+<li><b>本文推导（单独声明）</b>：无。本节所有数字均取自论文原文；KV 字节量级等未标注者不作推导。</li>
+</ul>
+
+<h2>7. 应用场景与收益来源总结</h2>
+<table><tr><th>技术点</th><th>适用场景</th><th>收益来源（理论）</th><th>收益来源（论文实验数字）</th><th>代价与边界</th></tr>
+<tr><td>阶段分离（三池调度）</td><td>交互 API（TTFT/TBT 双 SLO）与混合负载集群；负载分布可估计的服务</td><td>两阶段 batch/硬件/功耗最优解不同，分离后各自取最优；干扰项（抢占/挤占）被池边界删除</td><td>iso-power：AA 2.15×、HA 1.18× 吞吐（Fig.18a）；高负载 TBT 优于 Baseline-H100（Fig.16）</td><td>低负载 prompt 池空闲（Fig.17a）；CLS 集中式 scalability 上限（§VII）；分布长期漂移需 re-purpose</td></tr>
+<tr><td>逐层 KV 传输流水线</td><td>任何跨机阶段拆分；背板 IB/RoCE 可用的集群；大 prompt 服务（coding 类）</td><td>KV 逐层产生 ⇒ 可流水线；重叠条件 t_put ≤ t_compute(下一层) 在背板带宽下成立</td><td>可见开销 &lt;7%、尾项 5–8ms（Fig.14）；E2E +0.8%、第二 token +16.5%（Fig.15）</td><td>per-layer 同步干扰小 prompt TTFT（故 &lt;512 tok 回退串行）；带宽再降 10× 作者认为仍有益（§VII，作者自述外推）</td></tr>
+<tr><td>异构放置 + provisioning</td><td>CSP 功耗墙场景（iso-power）、成本敏感用户（iso-cost）、旧卡可得场景（AA）</td><td>token 阶段对算力不敏感（Table IV TBT 比值 0.70×）且功耗平坦（Fig.8b）⇒ 弱硬件/压帽无延迟代价</td><td>HHcap 同吞吐 −25% 供电（Fig.19a）；AA iso-cost 1.4× 吞吐（Fig.18b）；AA 同吞吐 −25% 成本（Fig.19b）</td><td>HA 的 H100–A100 IB 互联现实中不常见（§VII）；异构池碎片管理成本；provisioning 依赖 trace 与性能模型精度</td></tr>
+</table>
+
+<h2>8. 局限与边界</h2>
+<h3>论文自述限制</h3>
+<ul>
+<li>CLS 为集中调度器，大集群可能成为瓶颈；分区/复制调度是未来工作（§VII）。</li>
+<li>故障恢复仅"从头重跑"；KV checkpoint 到内存数据库的方案提出但未实现（§IV-E）。</li>
+<li>Splitwise-HA 依赖 H100–A100 之间的 InfiniBand，现实中不 readily available；替代为 HPC 云或 RoCE（§VII）。</li>
+<li>异构池（HA）给 CSP 带来机型碎片管理问题（§VII）。</li>
+<li>多轮对话若服务端缓存上下文，将改变 prompt 阶段内存模式并可能需要 KV 反向回传（§VII）。</li>
+<li>仅评估 A100/H100；T4 级小卡显存不足；CPU/FPGA/ASIC 作为 token 机留作未来工作（§VII）。</li>
+</ul>
+<h3>可证伪的外推风险</h3>
+<ul>
+<li><b>SLO 定义依赖</b>：2.35×/1.4× 等倍数在 Table VI 的九条 SLO 下测得；更紧的 TBT SLO 会压缩 token 池大批空间，收益应复测。</li>
+<li><b>trace 年代依赖</b>：2023 年 trace 输出偏短（coding 中位 13 token）；长输出 Agent 类负载会抬高 token 池配比与 KV 容量压力，池配比结论需重搜。</li>
+<li><b>技术栈演进</b>：prefix caching / KV 复用会削弱 prompt 阶段的计算占比；speculative decoding 使 token 阶段每步验证多 token、改变其 compute/memory 比——两者都会移动"阶段特征差异"这一前提的强度。</li>
+<li><b>带宽外推</b>："互联带宽低 10× 仍有益"为作者自述（§VII），未实验验证。</li>
+<li><b>高负载退化</b>：压满时 Splitwise 退化为全 mixed 池（§VI-E），即收益存在于 SLO 约束区间而非极限吞吐区间。</li>
+</ul>
+
+<h2>9. 参考</h2>
+<ul>
+<li>P. Patel, E. Choukse, C. Zhang, A. Shah, Í. Goiri, S. Maleki, R. Bianchini. <i>Splitwise: Efficient Generative LLM Inference Using Phase Splitting.</i> ISCA 2024. arXiv:2311.18677. <a href="https://arxiv.org/abs/2311.18677">https://arxiv.org/abs/2311.18677</a></li>
+<li>实现：vLLM PR #2809 <a href="https://github.com/vllm-project/vllm/pull/2809">https://github.com/vllm-project/vllm/pull/2809</a>；模拟器 <a href="https://github.com/Mutinifni/splitwise-sim">https://github.com/Mutinifni/splitwise-sim</a>；trace <a href="https://github.com/Azure/AzurePublicDataset">https://github.com/Azure/AzurePublicDataset</a></li>
+</ul>
+
+</div></div></body></html>

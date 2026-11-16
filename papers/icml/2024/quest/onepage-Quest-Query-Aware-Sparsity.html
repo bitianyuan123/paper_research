@@ -1,0 +1,70 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[单页汇报] Quest: Query-Aware Sparsity for Efficient Long-Context LLM Inference</title>
+<style>
+:root { --fg:#0f172a; --muted:#5b6b7c; --bg:#ffffff; --border:#d8e0e8;
+        --link:#0f5c8a; --accent:#0f5c8a; --accent-bg:#eaf3f9; }
+* { box-sizing:border-box; }
+body { margin:0; font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+       color:var(--fg); background:var(--bg); line-height:1.6; }
+@page { size:A4; margin:0; }
+.page { width:210mm; min-height:296mm; margin:0 auto; padding:10mm 11mm; display:flex; flex-direction:column; }
+.op-head { border-bottom:2.5px solid var(--accent); padding-bottom:6px; margin-bottom:8px; }
+.op-venue { font-size:9px; font-weight:700; color:var(--accent); letter-spacing:.08em; text-transform:uppercase; margin-bottom:3px; }
+.op-title { font-size:15px; font-weight:700; line-height:1.35; margin:0 0 3px; }
+.op-meta { font-size:8.5px; color:var(--muted); line-height:1.5; word-break:break-all; }
+.op-headline { background:var(--accent-bg); border-radius:6px; padding:6px 9px; font-size:10.5px; font-weight:600; line-height:1.5; margin:8px 0; }
+.op-grid { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:4px; }
+.op-box { border:1px solid var(--border); border-radius:8px; padding:6px 9px; }
+.op-box h4 { margin:0 0 4px; font-size:9.5px; color:var(--accent); text-transform:uppercase; letter-spacing:.05em; border-bottom:1px solid var(--border); padding-bottom:3px; }
+.op-box ul { margin:0; padding-left:13px; }
+.op-box li { font-size:8.8px; line-height:1.5; margin:2px 0; }
+.op-fig { margin:8px 0 4px; border:1px solid var(--border); border-radius:8px; padding:6px; }
+.op-fig img { max-width:100%; display:block; margin:0 auto; }
+.op-figcap { font-size:8.2px; color:var(--muted); margin-top:4px; line-height:1.45; }
+table { border-collapse:collapse; width:100%; margin:6px 0 0; font-size:8.4px; }
+th,td { border:1px solid var(--border); padding:3px 6px; text-align:left; vertical-align:top; }
+th { background:var(--accent-bg); }
+.op-foot { margin-top:auto; font-size:8px; color:var(--muted); border-top:1px solid var(--border); padding-top:4px; }
+</style></head><body><div class="page">
+
+<div class="op-head">
+<div class="op-venue">ICML 2024 (PMLR 235) · arXiv:2406.10774 · 开源（mit-han-lab/Quest, 基于 FlashInfer）</div>
+<div class="op-title">Quest: Query-Aware Sparsity for Efficient Long-Context LLM Inference</div>
+<div class="op-meta">Jiaming Tang*, Yilong Zhao* (SJTU/MIT/UW), Kan Zhu (UW), Guangxuan Xiao (MIT), Baris Kasikci (UW), Song Han (MIT/NVIDIA) ｜ 归档 2026-11-03</div>
+</div>
+<div class="op-headline">一句话总结：decode 阶段用每页 KV 的逐通道 min/max Key 元数据 × 当前 Query 算注意力分数上界，只加载 Top-K 关键页做精确 attention——32K 下 self-attention 7.03×、端到端（4-bit 权重）2.23×（Fig.9/10），passkey/LongBench/PG19 精度近无损（Table 1, Fig.6/7）。</div>
+
+<div class="op-grid">
+<div class="op-box"><h4>问题</h4><ul>
+<li>32K 上下文 KV = 16GB；单步读取 ≥11ms、占推理时延 &gt;50%，占 decode step 53%（§1, §3.1）。</li>
+<li>16K prompt + 512 输出时 &gt;86% 时间在 decode（§3.1）。</li>
+<li>attention 高度稀疏：除前两层（&lt;10%）外各层 &gt;90% token 可剪（Fig.3）。</li>
+<li>但关键性随 query 翻转（Fig.2）：H2O/TOVA/StreamingLLM 永久 evict → passkey 准确率 ≤10%（Table 1）。</li></ul></div>
+<div class="op-box"><h4>洞察</h4><ul>
+<li>decode 代价是搬 KV 而非算 attention ⇒ 收益上限 = 搬运缩减比。</li>
+<li>稀疏是 query 的函数 ⇒ 选择必须 per-step 在线、且不可删除 token（只本步不加载）。</li>
+<li>页级 min/max 元数据给出"不漏报页内最大 q·k"的解析上界（§3.4），读取成本 = 全量 1/S。</li>
+<li>层间稀疏度不均 ⇒ 前两层保留全量（Fig.3）。</li></ul></div>
+<div class="op-box"><h4>设计</h4><ul>
+<li>页粒度 KV（PagedAttention）+ 插入时增量维护每页 min/max Key（Algorithm 1）。</li>
+<li>每步：score(page) = Σ_i max(q_i·M_i, q_i·m_i) → RAFT Top-K 页（5–10µs）→ 仅 K 页精确 attention；前两层跳过。</li>
+<li>三 kernel 集成 FlashInfer：Estimation（∝L/S）/ Top-K / Sparse Attention（∝B, 与 L 无关）；与 AWQ 4-bit 正交。</li>
+<li>搬运量 = 全量 × (1/S + K·S/L)；S=16, 64K, B=4K → 1/8（§3.5）。</li></ul></div>
+<div class="op-box"><h4>结果</h4><ul>
+<li>attention：32K+B2048 7.03×；B4096 堆叠 1.69/2.92/4.86× @8/16/32K（Fig.9）。</li>
+<li>E2E（Ada 6000）：FP16 1.74×、4-bit 2.23×（Fig.10）；同精度对 TOVA 3.82–4.54×（Fig.11b）。</li>
+<li>passkey：10K 99%@64、100K 100%@2048（基线 ≤10%）（Table 1）。</li>
+<li>LongBench 六任务 1/5–1/10 稀疏无损；PG19 perplexity 与 full 重合（Fig.6/7）。</li></ul></div>
+</div>
+
+<div class="op-fig"><img src="@@FIG:q_fig5_workflow@@" alt="Figure 5">
+<div class="op-figcap"><b>最关键图（论文 Fig.5）</b>：Stage 1 用当前 Query 与每页 min/max Key 做逐通道乘 + per-channel max + sum 得页分；Stage 2 仅 Top-K 页加载真实 KV 做稀疏 attention——把"每步读 L 个 token"变成"读 L/S 个元数据 + K 个真实 token"。</div></div>
+
+<table><tr><th>技术点</th><th>收益来源（理论）</th><th>收益来源（实验）</th><th>代价/边界</th></tr>
+<tr><td>页级 min/max 摘要</td><td>元数据 2d/页 ⇒ 估计读取 = 1/S；单调更新恒合法</td><td>Estimation 渐近 1/PageSize（Fig.8a）；搬运 1/8 示例（§3.5）</td><td>页大则选择粗；min/max 丢分布 → 上界宽松</td></tr>
+<tr><td>query-aware 上界 + Top-K</td><td>逐通道上界不漏报页内最大 q·k；无状态可跟踪关键性翻转</td><td>召回率贴 full（Fig.4）；passkey 100%@2048（Table 1）</td><td>上界≠输出误差界：softmax 分母仅含选中页，无形式化误差证明（经验论证：Fig.3/4/6/7）</td></tr>
+<tr><td>FlashInfer 稀疏 kernel</td><td>memory-bound ⇒ 时延 ∝ 搬运量；索引化加载不改主循环</td><td>attention 7.03×、E2E 2.23×（Fig.9/10）；对 TOVA 3.82–4.54×（Fig.11b）</td><td>training-free 推理期近似（区别于 DSA/NSA 原生稀疏）；prefill 不受益；单 batch 口径</td></tr></table>
+
+<div class="op-foot">完整分析见同目录 report-Quest-Query-Aware-Sparsity.html ｜ 数字均出自论文原文（§/图/表已标注）</div>
+</div></body></html>

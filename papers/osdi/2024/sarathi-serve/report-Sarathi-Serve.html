@@ -1,0 +1,364 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve</title>
+<style>
+:root { --fg:#0f172a; --muted:#64748b; --bg:#f1f5f9; --card:#fff;
+        --border:#e2e8f0; --link:#0f5c8a; --accent:#0f5c8a; --accent-bg:#eaf3f9; }
+* { box-sizing:border-box; }
+body { margin:0; font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+       color:var(--fg); background:var(--bg); line-height:1.7; }
+a { color:var(--link); text-decoration:none; }
+a:hover { text-decoration:underline; }
+.wrap { max-width:1000px; margin:0 auto; padding:32px 20px 64px; }
+.card { background:var(--card); border:1px solid var(--border); border-radius:14px;
+        padding:36px 44px; box-shadow:0 1px 3px rgba(15,23,42,.05); }
+.venue { display:inline-block; background:var(--accent-bg); color:var(--accent);
+         font-size:.8rem; font-weight:600; border-radius:6px; padding:2px 10px; margin-bottom:10px; }
+h1 { font-size:1.45rem; line-height:1.4; margin:0 0 6px; }
+.title-zh { font-size:1.1rem; color:var(--muted); font-weight:500; margin:0 0 14px; }
+.meta { color:var(--muted); font-size:.88rem; margin-bottom:18px; }
+.meta a { word-break:break-all; }
+.headline { background:var(--accent-bg); border-left:4px solid var(--accent);
+            border-radius:0 10px 10px 0; padding:12px 16px; font-size:1.02rem;
+            font-weight:600; margin:22px 0 8px; }
+h2 { font-size:1.22rem; margin:34px 0 10px; padding-left:12px;
+     border-left:4px solid var(--accent); line-height:1.4; }
+h3 { font-size:1.02rem; margin:22px 0 8px; }
+h4 { font-size:.95rem; margin:16px 0 6px; color:var(--accent); }
+p { margin:10px 0; font-size:.95rem; }
+ul { margin:8px 0; padding-left:22px; }
+li { margin:4px 0; font-size:.93rem; }
+code { background:#f1f5f9; border-radius:4px; padding:1px 5px; font-size:.9em; }
+.figure { text-align:center; margin:22px 0 6px; line-height:0; }
+.figure img { display:block; max-width:100%; height:auto; margin:0 auto;
+             border:1px solid var(--border); border-radius:8px; background:#fff; cursor:zoom-in; }
+.figcap { color:var(--muted); font-size:.85rem; text-align:center; margin:6px 0 14px; }
+table { border-collapse:collapse; width:100%; margin:14px 0; font-size:.88rem; }
+th, td { border:1px solid var(--border); padding:6px 9px; text-align:left; vertical-align:top; }
+th { background:var(--accent-bg); }
+.svgbox { margin:16px 0; text-align:center; }
+.svgbox svg { max-width:100%; height:auto; background:#fff; border:1px solid var(--border); border-radius:8px; }
+.svgnote { color:var(--muted); font-size:.82rem; text-align:center; margin:4px 0 14px; }
+.footer { color:var(--muted); font-size:.78rem; text-align:center; margin-top:36px;
+          border-top:1px solid var(--border); padding-top:14px; }
+#lightbox { display:none; position:fixed; inset:0; background:rgba(15,23,42,.82); z-index:99;
+            align-items:center; justify-content:center; flex-direction:column; cursor:zoom-out; }
+#lightbox.on { display:flex; }
+#lightbox img { max-width:96vw; max-height:88vh; width:auto; height:auto; object-fit:contain;
+                background:#fff; border-radius:8px; box-shadow:0 8px 40px rgba(0,0,0,.5); }
+#lightbox .lb-cap { color:#e2e8f0; font-size:.85rem; margin-top:10px; max-width:90vw; text-align:center; }
+@media print { #lightbox { display:none !important; } }
+</style></head><body><div class="wrap"><div class="card">
+<div class="venue">OSDI 2024（pp. 117–133）· arXiv:2403.02310 · 已开源 github.com/microsoft/sarathi-serve</div>
+<h1>Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve</h1>
+<div class="title-zh">Sarathi-Serve：以 chunked-prefills 与 stall-free batching 驯服 LLM 推理的吞吐-时延权衡</div>
+<div class="meta">Amey Agrawal (Georgia Tech), Nitin Kedia, Ashish Panwar, Jayashree Mohan, Nipun Kwatra, Bhargav Gulavani (Microsoft Research India), Alexey Tumanov (Georgia Tech), Ramachandran Ramjee (MSR India) ｜ OSDI 2024 ｜ <a href="https://www.usenix.org/conference/osdi24/presentation/agrawal">USENIX 页面</a> · <a href="https://arxiv.org/abs/2403.02310">arXiv:2403.02310</a> · <a href="https://github.com/microsoft/sarathi-serve">GitHub</a></div>
+<div class="headline">一句话总结：把 prefill 切成与 decode 混批的等算力 chunk，使新请求准入不再停顿在途 decode、且微批算力均匀——Mistral-7B 容量 2.6×、Yi-34B 3.7×、Falcon-180B（PP）端到端 5.6×（均对 vLLM，摘要/§5）。</div>
+
+<h2>1. 背景与问题</h2>
+<p>LLM 请求分两阶段：prefill 并行处理全部 prompt token、compute-bound；decode 每步每请求只处理 1 个 token、memory-bound。两者对 batch 的响应截然相反：Mistral-7B 单 A100 上，prefill 吞吐在 batch 1–8 就饱和（约 4K tok/s 量级），decode 吞吐随 batch 1→64 近线性增长到约 800 tok/s（Fig 3，§3.1）；线性算子占两阶段时间的 80% 以上，且"1 个 decode token 的 linear 成本 ≈ 128 个 prefill token"（Fig 4，§3.1）。</p>
+<p>现有调度器在吞吐与 TBT（time-between-tokens）尾时延之间二选一（Fig 2，§1）：decode 优先（FasterTransformer 式 request-level batching）保 TBT 但批内短请求陪跑、吞吐低；prefill 优先（Orca/vLLM 的 iteration-level batching + 急切准入）保吞吐但长 prefill 插在两次 decode 之间造成 <strong>generation stall</strong>——Yi-34B 双 A100 服务 128 请求时 vLLM 的 stall 持续数秒（Fig 1a），且负载升高时 P99 TBT 从 0.3s 级恶化到 1.25s+（Fig 1b）。</p>
+<div class="figure"><img src="{{SS1}}" alt="Figure 1"></div>
+<div class="figcap">论文 Fig 1｜Yi-34B @2×A100、arxiv-summarisation 128 请求：(a) vLLM 的 generation stall（200–220s 放大窗）；(b) 负载升高时 vLLM 的 P99 TBT 恶化而 Sarathi-Serve 平稳（§1）</div>
+<p>第三个问题在流水线并行（PP）部署中：LLM 推理的微批由变长 prefill 与 decode 混合组成，执行时间差异巨大。Falcon-180B 上单个 4K-token prefill 约 1150ms，而 batch 32 的 decode-only iteration 约 200ms，交错调度可产生约 <strong>950ms 的气泡</strong>（§3.3）。论文识别三类气泡：PB1 相邻微批 prefill token 数不同、PB2 prefill 与 decode 微批相邻、PB3 decode 微批间因 KV 累积长度不同而注意力成本不同（Fig 8，§3.3）。</p>
+
+<h2>2. 核心洞察</h2>
+<h3>洞察一：decode 批的算术强度留有"免费算力"</h3>
+<p>观察：decode 批处于 memory-bound 区（低 MFU），linear 执行时间在 token 数 128–512 区间几乎不变（Fig 6，TP-2/TP-4 下平台期更宽）；算术强度曲线上 decode 点远低于平衡点（Fig 5）。推论：往 decode 批里"搭车"额外 token 几乎不增加该批时延——这是混批的物理依据。</p>
+<h3>洞察二：prefill 的算力在约 512 token 就饱和，长 prompt 可切而不亏</h3>
+<p>观察：prefill 吞吐随序列长度在约 512 token 处开始饱和（Fig 4 左，§4.1）；而真实负载 prompt 中位数达 1730（openchat_sharegpt4）与 7059（arxiv_summarization）token（Table 2）。推论：把长 prefill 切成数百 token 的 chunk，每个 chunk 仍足以打满算力，却把单次 iteration 的时延上界从"整个 prompt"降为"一个 chunk"。</p>
+<h3>洞察三：stall 的根源是"准入不限量"，而非"准入本身"</h3>
+<p>观察：vLLM/Orca 的 stall 来自一次性执行完整 prefill（Orca 虽支持 hybrid batch，但整条长 prompt 仍使该批时延暴涨，Fig 7）；naive hybrid batching 使 TBT 最高恶化 28.3×（§4.2）。推论：只要限制每批的 prefill token 预算（token budget τ），新请求就能在不停顿在途 decode 的前提下准入——吞吐来自大 batch，时延来自预算上界。</p>
+<h3>洞察四：均匀算力的微批是 PP 无气泡的前提</h3>
+<p>观察：气泡源于微批执行时间方差（三类 PB，§3.3）。推论：chunked-prefill + stall-free 凑批使每批 token 数≈τ 恒定，微批时间方差坍缩，PP 从"跨节点不可用"变为"跨节点首选"（TP-8 的 decode 中位时延约为 TP4:PP2 的 2×，Fig 13a）。</p>
+
+<h2>3. 具体设计</h2>
+<h3>设计一：chunked-prefills</h3>
+<p>动机：长 prompt 的整段 prefill 是 stall 与气泡的共同源头。做法：将 prefill 请求切为近等算力 chunk，跨多个 iteration 完成；chunk 大小由 token budget 决定（§4.1）。代价：chunk 化引入重复 KV 读——N 个 chunk 时第 1 个 chunk 的 KV 被读 N−1 次、第 2 个 N−2 次……（§4.3）；实测 Yi-34B 上 chunk 512 的 prefill 总开销最高约 +25%，chunk 2048 几乎可忽略（Fig 14，§5.4.1）；另有 tile-quantization 陷阱：chunk 257 可比 256 慢 32%（§4.3）。</p>
+<h3>设计二：stall-free batching（Algorithm 3）</h3>
+<p>动机：让准入与在途 decode 解耦。做法：每 iteration 先装入全部在途 decode（每请求 1 token），再装入未完成 prefill 的下一个 chunk，最后用剩余预算 <code>τ − n_t</code> 准入新请求并切其首 chunk；预算 τ 由 TBT SLO 一次性 profiling 定（借助 Vidur 模拟器）（§4.2–4.3）。代价：TTFT 因 prefill 被切而略升（chunk 略低效，Table 4）；τ 需按 SLO/并行度/硬件标定。</p>
+<h3>设计三：均匀微批 → PP 可行</h3>
+<p>动机：跨节点 TP 的 all-reduce 在关键路径上、时延翻倍（Fig 13a）。做法：以 hybrid batch（decode + prefill chunk）凑满 τ，使各微批算力近均匀，消除 PB1/PB2，缓解 PB3（§3.3/§4.2）。代价：PP 仍需点对点传激活；chunk 过小会因固定开销与低算术强度反向损失（§4.3）。</p>
+<h3>实现</h3>
+<p>基于 vLLM 开源实现扩展：paged chunk prefill 支持 FlashAttention v2 与 FlashInfer kernel（评测用 FlashAttention 后端）、多种调度策略、PP 与遥测；NCCL 通信（§4.4）。</p>
+
+<h2>4. 原始原理图解读</h2>
+<h3>图 A｜Fig 3/4：prefill 与 decode 的成本不对称</h3>
+<div class="figure"><img src="{{SS3}}" alt="Figure 3"></div>
+<div class="figcap">论文 Fig 3｜Mistral-7B 单 A100：prefill 吞吐随 batch 1–8 饱和（注意 y 轴 0–4K），decode 吞吐随 batch 1–64 近线性（y 轴 0–800）（§3.1）</div>
+<p><strong>图内容复述</strong>：左图 prefill 吞吐在 batch 1 已接近峰值、batch 8 后平坦；右图 decode 吞吐从 batch 1 的近 0 线性爬到 batch 64 的约 800 tok/s；两图 y 轴量级差约 5–10×。<strong>原理说明</strong>：prefill 是 matmul 主导的 compute-bound，单请求即饱和；decode 是权重/KV 读取主导的 memory-bound，batch 才能摊薄读取成本。<strong>与正文对应</strong>：Takeaway-1（§3.1）——batch 只救 decode；这直接推出"把 prefill 的算力借给 decode 批"无意义、而"把 prefill 切片塞进 decode 批的空闲算力"有意义。</p>
+<div class="figure"><img src="{{SS4}}" alt="Figure 4"></div>
+<div class="figcap">论文 Fig 4｜prefill 时间随 seq 128–2K 增长（linear 占主导）、decode 时间随 batch 1–64 缓慢增长；1 个 decode token 的 linear 成本 ≈ 128 个 prefill token（§3.1）</div>
+<p><strong>图内容复述</strong>：左：prefill 时延随序列长度 128→2K 从约 20ms 升到约 150ms，linear（橙）占绝大部分、attention（蓝）随 seq 二次增长但占比仍小；右：decode 时延随 batch 1→64 仅从约 20ms 升到约 100ms+。<strong>原理说明</strong>：linear 占 &gt;80% 且 decode 的 linear 成本与 token 数弱相关（memory-bound 平台期），故混入少量 prefill token 的边际时延很小。<strong>与正文对应</strong>：§3.1 的 Takeaway-2 与 §4.1 "prefill 在约 512 token 饱和"的切chunk依据。</p>
+<h3>图 B｜Fig 5/6：算术强度与 memory-bound 平台期</h3>
+<div class="figure"><img src="{{SS5}}" alt="Figure 5"></div>
+<div class="figcap">论文 Fig 5｜LLaMA2-70B linear 的算术强度 vs token 数：Decode 点落在 memory-bound 区（低 MFU），Prefill 点在 compute-bound 区（低 MBU），绿点为 Sarathi-Serve 的平衡批（§3.1）</div>
+<p><strong>图内容复述</strong>：算术强度随 token 数单调上升的曲线；红点 Decode（约 60 token、强度约 60 FLOPs/byte）在粉色 memory-bound 区，蓝点 Prefill（约 1024 token、约 800）在青色 compute-bound 区，绿点 Balanced（约 600 token、约 520）恰在两区交界。<strong>原理说明</strong>：T = max(T_math, T_mem)；memory-bound 侧加 token 不增时延、compute-bound 侧加 token 线性增时延——平衡点即"decode + chunk"混批的最优工作点。<strong>与正文对应</strong>：§3.1 的 roofline 论证与 token budget 的物理含义；脚注 2 指出理论上 A100 约 200 token 转 compute-bound、实测因固定开销在 500–600。</p>
+<h3>图 C｜Fig 7：generation stall 与 stall-free 调度对比</h3>
+<div class="figure"><img src="{{SS7}}" alt="Figure 7"></div>
+<div class="figcap">论文 Fig 7｜四请求 A–D 时间线：vLLM（prefill 优先、整段 C_p/D_p 停顿 A/B 的 decode）、Orca（hybrid 但整段 prefill 仍停顿）、FasterTransformer（decode 优先、C/D 的 prefill 被停顿）、Sarathi-Serve（C 的 prefill 切成 p1/p2 与 decode 混批，无停顿）（§3.2/§4.2）</div>
+<p><strong>图内容复述</strong>：四条时间线。vLLM：A_d,B_d 之后插入整段 C_p、D_p 两个长块，期间 A/B 无 decode 产出（红字 stalled）；Orca：一个黄色长块 C_p,D_p,A_d,B_d 混合但时延仍由整段 prefill 主导；FasterTransformer：A/B 的 decode 逐批跑完（含 B_d 单请求陪跑块）后才轮到 C_p,D_p；Sarathi-Serve：A_d,B_d,C_p1 → A_d,B_d,C_p2 → B_d,C_d,D_p1 → …，每块等长、无红字。<strong>原理说明</strong>：stall = 两次 decode 之间插入的 prefill 时延；把 prefill 切成 ≤ 预算的 chunk 后，插入量有上界，TBT 的尖峰被削平；decode 优先则把 stall 转移给新请求的 TTFT。<strong>与正文对应</strong>：§3.2 Takeaway-3 与 §4.2 的 Algorithm 3 行为示例；Table 4 的 hybrid-only P99 TBT 0.68s vs 组合后 0.14s 是该图的量化版。</p>
+<h3>图 D｜Fig 8：PP 气泡与均匀微批</h3>
+<div class="figure"><img src="{{SS8}}" alt="Figure 8"></div>
+<div class="figcap">论文 Fig 8｜2-way PP 下 Orca 与 Sarathi-Serve 的 GPU0/GPU1 时间线：Orca 出现灰色气泡（prefill 长度差异、prefill/decode 干扰），Sarathi-Serve 微批等长、气泡极小（§3.3）</div>
+<p><strong>图内容复述</strong>：上（Orca）：GPU0 先跑 A_p,B_p 长块、GPU1 空闲（灰）；随后 C_p,D_p 块后 GPU0 出现灰气泡（标注 bubble due to prefill length variation），A_d1,B_d1 短块后又一个灰气泡（bubble due to prefill decode interference）。下（Sarathi-Serve）：A_p1/B_p1/A_p2/B_p2 等长小块鱼贯进入两 stage，hybrid 块 A_d1,C_p1 等同样等长，灰色气泡几乎消失。<strong>原理说明</strong>：PP 的等待链是"后 stage 等前 stage 的微批完成"，微批时间方差直接变成气泡；chunk 化把方差源头（整段 prefill）切碎并匀入各批。<strong>与正文对应</strong>：§3.3 三类气泡定义与 950ms 气泡算例；§5.3 中 Falcon-180B 严格 SLO 下容量 3.6× 于 vLLM-TP4:PP2 即气泡消除的红利。</p>
+<h3>图 E｜Fig 9：chunk 化对 decode 时延的增量成本</h3>
+<div class="figure"><img src="{{SS9}}" alt="Figure 9"></div>
+<div class="figcap">论文 Fig 9｜(a) Mistral-7B 单 A100、budget 256；(b) LLaMA2-70B 4×A100、budget 512：Decode-only / Decode+Chunked Prefill / Decode+Full Prefill 三者的 batch time 对比，柱上为相对 decode-only 的倍数（§4.2）</div>
+<p><strong>图内容复述</strong>：两组各三子图（context 1024/2048/4096 × batch 1/32/64）。Decode+Full Prefill（青）相对 decode-only（橙）高达 2.8×–28.3×；Decode+Chunked Prefill（斜纹）仅 1.2×–3.7×（(a)）与 1.9×–3.7×（(b)），且随 batch 与 context 增大倍数下降（(a) context 4096 batch 64 时 1.2×）。<strong>原理说明</strong>：chunk 把"整段 prefill 的时延"换成"一个 chunk 的时延"，且该增量被 memory-bound 平台期吸收一部分；batch/context 越大，decode 自身基线越高、chunk 的相对占比越小。<strong>与正文对应</strong>：§4.2 的 28.3× 上界陈述与"相对影响随 decode batch 与 context 增大而减小"的结论；这是 token budget 选定的直接依据。</p>
+<h3>图 F｜Fig 14：chunk 化自身的 prefill 开销</h3>
+<div class="figure"><img src="{{SS14}}" alt="Figure 14"></div>
+<div class="figcap">论文 Fig 14｜Yi-34B（TP-2）chunked-prefill 的 prefill 总开销（归一化到不切chunk）：prefill 2K/4K/8K × chunk 512/1024/2048（§5.4.1）</div>
+<p><strong>图内容复述</strong>：三组柱（2K/4K/8K），每组三根（512/1024/2048）。512 最高约 1.28–1.34，1024 约 1.17–1.22，2048 约 0.97–1.02。<strong>原理说明</strong>：开销来自重复 KV 读（第 j 个 chunk 的 KV 被后续 N−j 个 chunk 的 attention 重读）与 kernel 固定开销；chunk 越大重复次数越少。<strong>与正文对应</strong>：§4.3 的 N−1/N−2 重复读分析与 §5.4.1 "chunk 512 最高约 25%、2048 可忽略"；也解释为何严格 SLO（小 budget）要接受少量效率损失换尾时延。</p>
+
+<h2>5. 技术点前后对比</h2>
+<h3>技术点一：chunked prefills（长 prompt 切等算力 chunk）</h3>
+<h4>架构视图（前 / 后）</h4>
+<div class="svgbox"><svg viewBox="0 0 960 300" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, PingFang SC, sans-serif">
+<text x="20" y="24" font-size="14" font-weight="700" fill="#a33">前：整段 prefill 一次执行</text>
+<rect x="20" y="40" width="430" height="120" fill="#fdf6f6" stroke="#c98" rx="8"/>
+<text x="34" y="62" font-size="12" font-weight="600">iteration k：prefill(整个 prompt)</text>
+<rect x="40" y="72" width="390" height="40" fill="#f6dada" stroke="#a33"/><text x="50" y="96" font-size="11">C_p：7059 token（arxiv 中位，Table 2）→ 单次 iteration 时延无界</text>
+<text x="34" y="132" font-size="11">Falcon-180B：4K prefill ≈ 1150ms vs decode 批 ≈ 200ms（§3.3）</text>
+<text x="34" y="150" font-size="11" fill="#a33">TTFT 好（一次算完）但 TBT/气泡全坏</text>
+<rect x="20" y="170" width="430" height="90" fill="#fdf6f6" stroke="#c98" rx="8"/>
+<text x="34" y="192" font-size="11">attention 对整段 prompt 一次建立 KV</text>
+<text x="34" y="212" font-size="11">无重复 KV 读；kernel 启动次数最少</text>
+<text x="34" y="236" font-size="11" fill="#a33">PP 下微批时间方差 = 气泡（Fig 8 上）</text>
+<text x="510" y="24" font-size="14" font-weight="700" fill="#26703f">后：prompt 切成 chunk 跨 iteration 执行</text>
+<rect x="510" y="40" width="430" height="120" fill="#f2faf5" stroke="#7a9" rx="8"/>
+<text x="524" y="62" font-size="12" font-weight="600">iteration k..k+m：prefill chunk c ≤ τ（token budget）</text>
+<rect x="530" y="72" width="90" height="40" fill="#dcefe3" stroke="#26703f"/><text x="540" y="96" font-size="10.5">C_p1</text>
+<rect x="628" y="72" width="90" height="40" fill="#dcefe3" stroke="#26703f"/><text x="638" y="96" font-size="10.5">C_p2</text>
+<rect x="726" y="72" width="90" height="40" fill="#dcefe3" stroke="#26703f"/><text x="736" y="96" font-size="10.5">C_p3 …</text>
+<text x="524" y="132" font-size="11">单 iteration 时延上界 = chunk 成本（Fig 9：1.2–3.7× decode-only）</text>
+<text x="524" y="150" font-size="11" fill="#26703f">chunk ≥ 约 512 token 仍饱和算力（Fig 4）→ 切而不亏</text>
+<rect x="510" y="170" width="430" height="90" fill="#f2faf5" stroke="#7a9" rx="8"/>
+<text x="524" y="192" font-size="11">代价：chunk j 的 KV 被后续 chunk 重读（N−j 次，§4.3）</text>
+<text x="524" y="212" font-size="11">实测开销：chunk 512 最高 +25%，2048 ≈ 0（Fig 14）</text>
+<text x="524" y="236" font-size="11" fill="#26703f">tile 对齐注意：257 比 256 慢 32%（§4.3）</text>
+</svg></div>
+<h4>场景视图（前 / 后）</h4>
+<div class="svgbox"><svg viewBox="0 0 960 180" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, PingFang SC, sans-serif">
+<rect x="20" y="20" width="440" height="140" fill="#fdf6f6" stroke="#c98" rx="8"/>
+<text x="34" y="42" font-size="12.5" font-weight="700" fill="#a33">前：长 prompt 负载 = stall 负载</text>
+<text x="34" y="64" font-size="11">arxiv_summarization 中位 7059 / P90 12985 token（Table 2）</text>
+<text x="34" y="84" font-size="11">vLLM 在 128 请求下 stall 数秒（Fig 1a）；P99 TBT 随负载恶化（Fig 1b）</text>
+<text x="34" y="104" font-size="11">PP 部署：4K prefill 与 200ms decode 交错 → 约 950ms 气泡（§3.3）</text>
+<text x="34" y="132" font-size="11" fill="#a33">严格 SLO（chatbot 级）下容量被尾时延截断</text>
+<rect x="500" y="20" width="440" height="140" fill="#f2faf5" stroke="#7a9" rx="8"/>
+<text x="514" y="42" font-size="12.5" font-weight="700" fill="#26703f">后：chunk 大小 = SLO 旋钮</text>
+<text x="514" y="64" font-size="11">严格 SLO 用 budget 512、relaxed 用 2048（LLaMA2-70B relaxed 1536，§5.1）</text>
+<text x="514" y="84" font-size="11">stall 消除：TBT 尖峰源被上界化（Fig 7 绿行）</text>
+<text x="514" y="104" font-size="11">PP 微批等长 → Falcon-180B 严格 SLO 容量 3.6× 于 vLLM-TP4:PP2（§5.3）</text>
+<text x="514" y="132" font-size="11" fill="#26703f">TTFT 略升为代价（chunk 低效，Table 4：0.53→0.76s sharegpt）</text>
+</svg></div>
+<h4>时序图：一个 prompt 的 chunk 序列与在途 decode 的交错</h4>
+<div class="svgbox"><svg viewBox="0 0 960 260" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, PingFang SC, sans-serif">
+<rect x="10" y="30" width="940" height="90" fill="#f8fbfd" stroke="#bcd"/><text x="16" y="46" font-size="11" fill="#0f5c8a" font-weight="600">GPU（iteration 序列，每批 ≤ τ token）</text>
+<rect x="50" y="56" width="120" height="40" fill="#dcefe3" stroke="#26703f"/><text x="58" y="73" font-size="10">iter k：A_d,B_d,C_p1</text><text x="58" y="87" font-size="10">（C 准入，首 chunk）</text>
+<rect x="180" y="56" width="120" height="40" fill="#dcefe3" stroke="#26703f"/><text x="188" y="73" font-size="10">iter k+1：A_d,B_d,C_p2</text><text x="188" y="87" font-size="10">（C 续 chunk）</text>
+<rect x="310" y="56" width="130" height="40" fill="#dcefe3" stroke="#26703f"/><text x="318" y="73" font-size="10">iter k+2：B_d,C_d,D_p1</text><text x="318" y="87" font-size="10">（A 退出，D 准入）</text>
+<rect x="450" y="56" width="130" height="40" fill="#dcefe3" stroke="#26703f"/><text x="458" y="73" font-size="10">iter k+3：B_d,C_d,D_p2</text>
+<rect x="590" y="56" width="130" height="40" fill="#dcefe3" stroke="#26703f"/><text x="598" y="80" font-size="10">…（每批凑满 τ）</text>
+<rect x="10" y="150" width="940" height="60" fill="#f4f7fa" stroke="#bcd"/><text x="16" y="166" font-size="11" fill="#445" font-weight="600">请求 C 的视角</text>
+<rect x="50" y="172" width="120" height="24" fill="#eaf3f9" stroke="#0f5c8a"/><text x="58" y="188" font-size="10">chunk1 KV 写入</text>
+<rect x="180" y="172" width="120" height="24" fill="#eaf3f9" stroke="#0f5c8a"/><text x="188" y="188" font-size="10">chunk2 读 chunk1 KV</text>
+<rect x="310" y="172" width="270" height="24" fill="#fff" stroke="#0f5c8a" stroke-dasharray="4 2"/><text x="318" y="188" font-size="10">C 转 decode；其 chunk KV 被后续 attention 重读（重复读代价，§4.3）</text>
+<line x1="110" y1="96" x2="110" y2="170" stroke="#666" stroke-width="1.2" marker-end="url(#s1)"/>
+<line x1="240" y1="96" x2="240" y2="170" stroke="#666" stroke-width="1.2" marker-end="url(#s1)"/>
+<text x="50" y="236" font-size="10.5" fill="#64748b">谁等谁：chunk j+1 依赖 chunk j 的 KV（同请求内串行）；不同请求的 chunk 与 decode 同批并行。A/B 的 decode 每 iteration 都执行——不被 C 的 prefill 停顿（对照 Fig 7 红字）。</text>
+<defs><marker id="s1" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#666"/></marker></defs>
+</svg></div>
+<h4>IPO 变化表</h4>
+<table>
+<tr><th style="width:70px"></th><th>前</th><th>后（Sarathi-Serve）</th></tr>
+<tr><td><strong>Input</strong></td><td>整段 prompt（中位 1730/7059 token，Table 2）一次性进 attention</td><td>prompt 队列 + 每请求 chunk 游标；chunk 大小 = min(剩余, τ − n_t)</td></tr>
+<tr><td><strong>Process</strong></td><td>单 iteration 内 O(L²) attention + 全量 linear；时延 ∝ L</td><td>m = ⌈L/c⌉ 个 iteration，每个 c ≤ τ；chunk j 的 attention 读前 j−1 个 chunk 的 KV（重复读 N−j 次）</td></tr>
+<tr><td><strong>Output</strong></td><td>首 token 快（TTFT 优）；该 iteration 时延 = 整段 prefill（TBT/气泡劣）</td><td>首 token 延后（TTFT +，Table 4）；单 iteration 时延上界 = chunk 成本（Fig 9：1.2–3.7×）；prefill 总开销 +0–25%（Fig 14）</td></tr>
+</table>
+
+<h3>技术点二：decode 与 prefill chunk 混批（stall-free batching）</h3>
+<h4>架构视图（前 / 后）</h4>
+<div class="svgbox"><svg viewBox="0 0 960 300" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, PingFang SC, sans-serif">
+<text x="20" y="24" font-size="14" font-weight="700" fill="#a33">前：准入与在途 decode 互斥或互扰</text>
+<rect x="20" y="40" width="430" height="100" fill="#fdf6f6" stroke="#c98" rx="8"/>
+<text x="34" y="62" font-size="11">vLLM：batch 全 prefill 或全 decode；新请求急切准入 → 整段 prefill 停顿 decode（Alg 2）</text>
+<text x="34" y="82" font-size="11">Orca：hybrid 批但 prefill 不限量 → 批时延仍由长 prompt 主导（Fig 7 黄行）</text>
+<text x="34" y="102" font-size="11">FasterTransformer：批锁定到全部完成 → decode 批缩水陪跑（Alg 1）</text>
+<text x="34" y="124" font-size="11" fill="#a33">naive hybrid：TBT 最高 28.3× 于 decode-only（§4.2）</text>
+<rect x="20" y="150" width="430" height="100" fill="#fdf6f6" stroke="#c98" rx="8"/>
+<text x="34" y="172" font-size="11">调度状态：batch 组成 = f(队列, 显存)</text>
+<text x="34" y="192" font-size="11">无时延预算概念；SLO 只能靠调小 batch 换（Orca 建议，§3.2）</text>
+<text x="510" y="24" font-size="14" font-weight="700" fill="#26703f">后：token budget τ 下的三级装批</text>
+<rect x="510" y="40" width="430" height="100" fill="#f2faf5" stroke="#7a9" rx="8"/>
+<text x="524" y="62" font-size="11">① 全部在途 decode（每请求 1 token）→ ② 未完成 prefill 的下一 chunk</text>
+<text x="524" y="82" font-size="11">→ ③ 剩余预算 τ−n_t 内准入新请求并切首 chunk（Alg 3 行 6–20）</text>
+<text x="524" y="102" font-size="11">τ 由 TBT SLO 一次性 profiling 定（Vidur，§4.3）；严格 512 / relaxed 2048</text>
+<text x="524" y="124" font-size="11" fill="#26703f">decode 永不停顿：插入量 ≤ chunk 成本（Fig 9）</text>
+<rect x="510" y="150" width="430" height="100" fill="#f2faf5" stroke="#7a9" rx="8"/>
+<text x="524" y="172" font-size="11">调度状态：batch 组成 = f(在途 decode, chunk 游标, τ)</text>
+<text x="524" y="192" font-size="11">吞吐-时延权衡变成连续旋钮：τ 小→TBT 好/效率略降；τ 大→反之（Fig 12）</text>
+<text x="524" y="216" font-size="11" fill="#26703f">Yi-34B 严格 SLO：SS-512 容量 ≈ 3.5× vLLM（§5.2）</text>
+</svg></div>
+<h4>场景视图（前 / 后）</h4>
+<div class="svgbox"><svg viewBox="0 0 960 180" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, PingFang SC, sans-serif">
+<rect x="20" y="20" width="440" height="140" fill="#fdf6f6" stroke="#c98" rx="8"/>
+<text x="34" y="42" font-size="12.5" font-weight="700" fill="#a33">前：多租户在线服务的两难</text>
+<text x="34" y="64" font-size="11">高并发 → 准入频繁 → stall 频繁 → P99 TBT 违 SLO → 被迫降载</text>
+<text x="34" y="84" font-size="11">vLLM batch 32/64/128 三条容量曲线几乎重合：大 batch 用不上（Fig 12）</text>
+<text x="34" y="104" font-size="11">降 batch 保 TBT → 吞吐线性损失（§3.2）</text>
+<text x="34" y="132" font-size="11" fill="#a33">容量 = min(显存可容纳, SLO 可容忍)</text>
+<rect x="500" y="20" width="440" height="140" fill="#f2faf5" stroke="#7a9" rx="8"/>
+<text x="514" y="42" font-size="12.5" font-weight="700" fill="#26703f">后：大 batch 与低 TBT 共存</text>
+<text x="514" y="64" font-size="11">准入不再停顿 decode → PagedAttention 的大 batch 真正可用</text>
+<text x="514" y="84" font-size="11">Mistral-7B：2.6×（摘要）/ Fig 10a 2.78×(S)/2.15×(R) vs vLLM</text>
+<text x="514" y="104" font-size="11">Yi-34B：3.7×（摘要）/ Fig 10a 4.00×(S)/2.44×(R) vs vLLM</text>
+<text x="514" y="132" font-size="11" fill="#26703f">容量上界改由 τ 与显存共同决定，SLO 成为可调参数</text>
+</svg></div>
+<h4>时序图：iteration 级 batch 组成（Algorithm 3 的一个调度周期）</h4>
+<div class="svgbox"><svg viewBox="0 0 960 300" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, PingFang SC, sans-serif">
+<text x="10" y="20" font-size="12" font-weight="700">调度器（每 iteration 一次）→ 执行引擎</text>
+<rect x="10" y="30" width="940" height="70" fill="#f8fbfd" stroke="#bcd"/><text x="16" y="46" font-size="11" fill="#0f5c8a" font-weight="600">阶段 1：装在途 decode</text>
+<rect x="50" y="56" width="60" height="28" fill="#dcefe3" stroke="#26703f"/><text x="60" y="74" font-size="10">A_d</text>
+<rect x="118" y="56" width="60" height="28" fill="#dcefe3" stroke="#26703f"/><text x="128" y="74" font-size="10">B_d</text>
+<rect x="186" y="56" width="60" height="28" fill="#dcefe3" stroke="#26703f"/><text x="196" y="74" font-size="10">C_d</text>
+<text x="260" y="74" font-size="10.5" fill="#445">n_t = 3（每请求 1 token）</text>
+<rect x="10" y="110" width="940" height="70" fill="#fdfaf4" stroke="#bcd"/><text x="16" y="126" font-size="11" fill="#8a6d0f" font-weight="600">阶段 2：装未完成 prefill 的下一 chunk</text>
+<rect x="50" y="136" width="140" height="28" fill="#fff3cd" stroke="#8a6d0f"/><text x="58" y="154" font-size="10">D 的下一 chunk：c = get_next_chunk_size(D, τ, n_t)</text>
+<text x="200" y="154" font-size="10.5" fill="#445">n_t += c</text>
+<rect x="10" y="190" width="940" height="70" fill="#f4f7fa" stroke="#bcd"/><text x="16" y="206" font-size="11" fill="#445" font-weight="600">阶段 3：预算内准入新请求（while n_t &lt; τ）</text>
+<rect x="50" y="216" width="150" height="28" fill="#eaf3f9" stroke="#0f5c8a"/><text x="58" y="234" font-size="10">E 首 chunk（c&gt;0 → 准入）</text>
+<rect x="210" y="216" width="150" height="28" fill="#f6dada" stroke="#a33"/><text x="218" y="234" font-size="10">F：c=0 → break（下轮再试）</text>
+<text x="380" y="234" font-size="10.5" fill="#445">process_hybrid_batch(B)；filter_finished；n_t ← 0</text>
+<line x1="480" y1="70" x2="480" y2="108" stroke="#666" stroke-width="1.3" marker-end="url(#s2)"/>
+<line x1="480" y1="150" x2="480" y2="188" stroke="#666" stroke-width="1.3" marker-end="url(#s2)"/>
+<line x1="700" y1="230" x2="760" y2="230" stroke="#666" stroke-width="1.3" marker-end="url(#s2)"/>
+<rect x="770" y="200" width="170" height="50" fill="#dcefe3" stroke="#26703f"/><text x="778" y="220" font-size="10">执行：hybrid batch</text><text x="778" y="236" font-size="10">时延 ≈ f(τ)，与 prompt 总长无关</text>
+<text x="50" y="286" font-size="10.5" fill="#64748b">依赖顺序固定：decode 先占预算 → chunk 次之 → 新准入最后；预算耗尽即停止准入（Alg 3 行 14–20）。在途 decode 的 TBT = 本批时延 ≈ f(τ)。</text>
+<defs><marker id="s2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#666"/></marker></defs>
+</svg></div>
+<h4>IPO 变化表</h4>
+<table>
+<tr><th style="width:70px"></th><th>前</th><th>后（Sarathi-Serve）</th></tr>
+<tr><td><strong>Input</strong></td><td>等待队列 + 在途 batch；准入条件=显存可分配（Alg 2 行 5–9）</td><td>等待队列 + 在途 batch + token budget τ（由 TBT SLO profiling 定）</td></tr>
+<tr><td><strong>Process</strong></td><td>有显存即整段 prefill 插入（vLLM）或批锁定到完成（FasterTransformer）</td><td>三级装批：decode → 续 chunk → 预算内新准入；chunk = min(剩余, τ−n_t)</td></tr>
+<tr><td><strong>Output</strong></td><td>batch = 全 prefill 或全 decode 或无界 hybrid；TBT 尖峰无界（28.3×，§4.2）</td><td>hybrid 批且 token 数 ≈ τ；TBT 上界化（P99 0.68→0.14s，Table 4）；吞吐保留大 batch 红利</td></tr>
+</table>
+
+<h3>技术点三：chunk 大小（token budget）对流水线气泡的影响</h3>
+<h4>架构视图（前 / 后）</h4>
+<div class="svgbox"><svg viewBox="0 0 960 280" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, PingFang SC, sans-serif">
+<text x="20" y="24" font-size="14" font-weight="700" fill="#a33">前：PP + 变长微批</text>
+<rect x="20" y="40" width="430" height="110" fill="#fdf6f6" stroke="#c98" rx="8"/>
+<text x="34" y="62" font-size="11">微批时间分布：{1150ms(4K prefill), 200ms(decode b32), …}（§3.3）</text>
+<text x="34" y="82" font-size="11">PB1 相邻微批 prefill 数不同 / PB2 prefill-decode 相邻 / PB3 KV 长度差</text>
+<text x="34" y="102" font-size="11">气泡 ≈ 1150 − 200 = 950ms/次（Falcon-180B 算例）</text>
+<text x="34" y="126" font-size="11" fill="#a33">跨节点只能 TP-8：decode 中位时延 ≈ 2× 于 TP4:PP2（Fig 13a）</text>
+<rect x="20" y="160" width="430" height="80" fill="#fdf6f6" stroke="#c98" rx="8"/>
+<text x="34" y="182" font-size="11">vLLM-TP4:PP2：relaxed 尚可、严格 SLO 下容量骤降（Fig 13b）</text>
+<text x="34" y="206" font-size="11">气泡 = 被浪费的 GPU 周期 = 直接损失吞吐（§3.3）</text>
+<text x="510" y="24" font-size="14" font-weight="700" fill="#26703f">后：τ 控制微批方差</text>
+<rect x="510" y="40" width="430" height="110" fill="#f2faf5" stroke="#7a9" rx="8"/>
+<text x="524" y="62" font-size="11">每批 token ≈ τ → 微批时间 ≈ 常数 → PB1/PB2 消除、PB3 缓解</text>
+<text x="524" y="82" font-size="11">τ 大：chunk 效率高（Fig 14：2048≈0 开销）但批间方差回升 → 气泡回升</text>
+<text x="524" y="102" font-size="11">τ 小：方差小但固定开销/低算术强度损失 + 重复 KV 读增多</text>
+<text x="524" y="126" font-size="11" fill="#26703f">LLaMA2-70B relaxed 用 1536（而非 2048）专为压气泡（§5.1）</text>
+<rect x="510" y="160" width="430" height="80" fill="#f2faf5" stroke="#7a9" rx="8"/>
+<text x="524" y="182" font-size="11">Falcon-180B TP4:PP2 + Sarathi-Serve：relaxed 1.48×、严格 3.6× 于 vLLM 同配置（§5.3）</text>
+<text x="524" y="206" font-size="11" fill="#26703f">端到端容量最高 5.6×（摘要/§1）；PP 成为跨节点首选</text>
+</svg></div>
+<h4>场景视图（前 / 后）</h4>
+<div class="svgbox"><svg viewBox="0 0 960 170" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, PingFang SC, sans-serif">
+<rect x="20" y="20" width="440" height="130" fill="#fdf6f6" stroke="#c98" rx="8"/>
+<text x="34" y="42" font-size="12.5" font-weight="700" fill="#a33">前：跨节点大模型的部署困境</text>
+<text x="34" y="64" font-size="11">无 NVLink 超集群 → TP 跨节点 all-reduce 在关键路径 → 时延 2×（Fig 13a）</text>
+<text x="34" y="84" font-size="11">PP 可行但气泡吞吞吐：严格 SLO 下 vLLM-TP4:PP2 容量骤降（Fig 13b）</text>
+<text x="34" y="108" font-size="11" fill="#a33">prompt 越长、batch 越大 → 气泡越频繁越长（§3.3）</text>
+<rect x="500" y="20" width="440" height="130" fill="#f2faf5" stroke="#7a9" rx="8"/>
+<text x="514" y="42" font-size="12.5" font-weight="700" fill="#26703f">后：均匀微批让 PP 满负荷</text>
+<text x="514" y="64" font-size="11">100Gbps 以太 + TP4:PP2 即可服务 Falcon-180B（§5.3 设置）</text>
+<text x="514" y="84" font-size="11">LLaMA2-70B（8×A40，TP4-PP2）：6.3×/4.3× 于 Orca/vLLM（sharegpt，§5.1）</text>
+<text x="514" y="108" font-size="11" fill="#26703f">τ 成为"气泡 vs chunk 开销"的平衡旋钮（§4.3）</text>
+</svg></div>
+<h4>时序图：2-stage PP 下微批流转与气泡位置</h4>
+<div class="svgbox"><svg viewBox="0 0 960 300" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, PingFang SC, sans-serif">
+<text x="10" y="20" font-size="12" font-weight="700">上：Orca（变长微批）；下：Sarathi-Serve（τ=常数微批）；stage0→stage1</text>
+<rect x="10" y="30" width="940" height="50" fill="#fdf6f6" stroke="#c98"/><text x="16" y="46" font-size="10.5" fill="#a33" font-weight="600">stage0（Orca）</text>
+<rect x="120" y="52" width="200" height="22" fill="#f6dada" stroke="#a33"/><text x="128" y="67" font-size="9.5">A_p,B_p（1150ms 级）</text>
+<rect x="320" y="52" width="120" height="22" fill="#f6dada" stroke="#a33"/><text x="328" y="67" font-size="9.5">C_p,D_p</text>
+<rect x="440" y="52" width="40" height="22" fill="#f6dada" stroke="#a33"/><text x="444" y="67" font-size="9.5">A_d1,B_d1</text>
+<rect x="10" y="80" width="940" height="50" fill="#fdf6f6" stroke="#c98"/><text x="16" y="96" font-size="10.5" fill="#a33" font-weight="600">stage1（Orca）</text>
+<rect x="120" y="102" width="200" height="22" fill="#eee" stroke="#999"/><text x="128" y="117" font-size="9.5">idle（等 stage0）</text>
+<rect x="320" y="102" width="120" height="22" fill="#f6dada" stroke="#a33"/><text x="328" y="117" font-size="9.5">A_p,B_p</text>
+<rect x="440" y="102" width="80" height="22" fill="#eee" stroke="#999"/><text x="448" y="117" font-size="9.5">气泡 PB1</text>
+<rect x="520" y="102" width="40" height="22" fill="#f6dada" stroke="#a33"/><text x="524" y="117" font-size="9">C_p,D_p</text>
+<rect x="560" y="102" width="60" height="22" fill="#eee" stroke="#999"/><text x="566" y="117" font-size="9">气泡 PB2</text>
+<rect x="10" y="150" width="940" height="50" fill="#f2faf5" stroke="#7a9"/><text x="16" y="166" font-size="10.5" fill="#26703f" font-weight="600">stage0（SS）</text>
+<rect x="120" y="172" width="60" height="22" fill="#dcefe3" stroke="#26703f"/><text x="126" y="187" font-size="9">A_p1</text>
+<rect x="180" y="172" width="60" height="22" fill="#dcefe3" stroke="#26703f"/><text x="186" y="187" font-size="9">B_p1</text>
+<rect x="240" y="172" width="60" height="22" fill="#dcefe3" stroke="#26703f"/><text x="246" y="187" font-size="9">A_p2</text>
+<rect x="300" y="172" width="60" height="22" fill="#dcefe3" stroke="#26703f"/><text x="306" y="187" font-size="9">B_p2</text>
+<rect x="360" y="172" width="70" height="22" fill="#dcefe3" stroke="#26703f"/><text x="366" y="187" font-size="9">A_d1,C_p1</text>
+<rect x="430" y="172" width="70" height="22" fill="#dcefe3" stroke="#26703f"/><text x="436" y="187" font-size="9">B_d1,D_p1</text>
+<rect x="500" y="172" width="70" height="22" fill="#dcefe3" stroke="#26703f"/><text x="506" y="187" font-size="9">A_d2,C_d1</text>
+<rect x="10" y="200" width="940" height="50" fill="#f2faf5" stroke="#7a9"/><text x="16" y="216" font-size="10.5" fill="#26703f" font-weight="600">stage1（SS）</text>
+<rect x="120" y="222" width="60" height="22" fill="#eee" stroke="#999"/><text x="128" y="237" font-size="9">idle(仅启动)</text>
+<rect x="180" y="222" width="60" height="22" fill="#dcefe3" stroke="#26703f"/><text x="186" y="237" font-size="9">A_p1</text>
+<rect x="240" y="222" width="60" height="22" fill="#dcefe3" stroke="#26703f"/><text x="246" y="237" font-size="9">B_p1</text>
+<rect x="300" y="222" width="60" height="22" fill="#dcefe3" stroke="#26703f"/><text x="306" y="237" font-size="9">A_p2</text>
+<rect x="360" y="222" width="70" height="22" fill="#dcefe3" stroke="#26703f"/><text x="366" y="237" font-size="9">B_p2</text>
+<rect x="430" y="222" width="70" height="22" fill="#dcefe3" stroke="#26703f"/><text x="436" y="237" font-size="9">A_d1,C_p1</text>
+<rect x="500" y="222" width="70" height="22" fill="#dcefe3" stroke="#26703f"/><text x="506" y="237" font-size="9">B_d1,D_p1</text>
+<line x1="320" y1="74" x2="320" y2="100" stroke="#a33" stroke-width="1.2" marker-end="url(#s3)"/>
+<line x1="440" y1="74" x2="440" y2="100" stroke="#a33" stroke-width="1.2" marker-end="url(#s3)"/>
+<line x1="180" y1="194" x2="180" y2="220" stroke="#26703f" stroke-width="1.2" marker-end="url(#s4)"/>
+<line x1="360" y1="194" x2="360" y2="220" stroke="#26703f" stroke-width="1.2" marker-end="url(#s4)"/>
+<text x="50" y="272" font-size="10.5" fill="#64748b">stage1 的每个微批必须等 stage0 同微批完成：微批等长 ⇒ 等待量恒定（仅启动一次）；微批变长 ⇒ 差值变气泡。Orca 的灰块即 Fig 8 的 PB1/PB2；SS 仅保留启动 idle。</text>
+<defs><marker id="s3" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#a33"/></marker>
+<marker id="s4" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#26703f"/></marker></defs>
+</svg></div>
+<h4>IPO 变化表</h4>
+<table>
+<tr><th style="width:70px"></th><th>前</th><th>后（Sarathi-Serve）</th></tr>
+<tr><td><strong>Input</strong></td><td>微批 = 调度器自然产物：整段 prefill 或 decode 混合，token 数无界</td><td>微批 = 凑满 τ 的 hybrid 批；τ 同时服务 SLO 与气泡目标（PP 时下调，§4.3）</td></tr>
+<tr><td><strong>Process</strong></td><td>stage 间等待 = 前 stage 微批时间；方差 → 气泡（950ms 算例）</td><td>stage 间等待 ≈ 常数；PB1/PB2 消除、PB3 缓解（§3.3）</td></tr>
+<tr><td><strong>Output</strong></td><td>PP 吞吐被气泡折损；跨节点被迫 TP（时延 2×，Fig 13a）</td><td>Falcon-180B：relaxed 1.48×、严格 3.6× 于 vLLM-TP4:PP2；端到端 5.6×（§5.3/摘要）；chunk 开销 0–25% 为代价（Fig 14）</td></tr>
+</table>
+
+<h2>6. 测试评估</h2>
+<p><strong>设置（§5/Tables 1–3）</strong>：Mistral-7B @1×A100-80G；Yi-34B @2×A100（TP2）；LLaMA2-70B @8×A40（TP4-PP2）；Falcon-180B @2 节点×4×A100、100Gbps 以太（TP4-PP2）；负载 openchat_sharegpt4（中位 1730 prompt token）与 arxiv_summarization（中位 7059）；Poisson 到达；SLO 为 P99 TBT 的严格/宽松两档（如 Mistral 0.1s/0.5s，Yi 0.2s/1s，Table 3）；基线 vLLM 与 Orca；token budget 严格 512、relaxed 2048（LLaMA2-70B relaxed 1536）。</p>
+<p><strong>容量</strong>：sharegpt 严格 SLO 下对 vLLM：Mistral 2.78×、Yi 4.00×（Fig 10a；摘要口径 2.6×/3.7×）；arxiv 下 1.82×/1.69×（Fig 10b）；PP 模型 sharegpt：LLaMA2-70B 5.54×(vs Orca)/4.69×(vs vLLM)、Falcon 6.31×/5.62×（Fig 11a；摘要口径端到端 5.6×）；arxiv：4.60×/4.20×、3.00×/2.75×（Fig 11b）。SLO 扫描：Mistral 严格 100ms 下 SS-512 为 vLLM 的 3.5×；Yi 1s relaxed 下 SS-2048 为 1.65×（Fig 12/§5.2）。PP 专项：Falcon 严格 3.6×、relaxed 1.48× 于 vLLM-TP4:PP2，且 4.3×/3.6× 于 vLLM-TP8（Fig 13b）。</p>
+<p><strong>消融（§5.4）</strong>：chunk 开销 Yi-34B：chunk 512 最高约 +25%、2048 ≈ 0（Fig 14）；单技术隔离（Yi-34B、128 请求、τ=1024，Table 4）：hybrid-only P50 TTFT 0.53s / P99 TBT 0.68s；chunked-only 1.04s / 0.17s；组合 0.76s / 0.14s——两技术互补：chunk 管 TBT、hybrid 管 TTFT。</p>
+<p><strong>收益归因</strong>：理论机制——memory-bound 平台期（Fig 6）给出混批的零边际时延区间；chunk 上界化单批时延（Fig 9）；均匀微批消除 PP 等待差（Fig 8）。实验观测——vLLM 三档 batch 容量曲线重合（Fig 12）证明其大 batch 能力被 stall 锁死，Sarathi-Serve 解锁后容量随 SLO 放宽平滑上升；Falcon 的 relaxed→严格容量落差（vLLM 骤降、SS 平稳，Fig 13b）直接对应气泡在严格 SLO 下的杀伤力。</p>
+
+<h2>7. 应用场景与收益来源总结</h2>
+<table>
+<tr><th>技术点</th><th>适用场景</th><th>收益来源（理论）</th><th>收益来源（论文实验数字）</th><th>代价与边界</th></tr>
+<tr><td>chunked prefills</td><td>长 prompt 在线服务（中位数千 token，Table 2）；严格 TBT SLO</td><td>prefill 算力约 512 token 饱和 → 切chunk不损失单chunk效率；单批时延上界化</td><td>stall 消除（Fig 1a/7）；TBT 增量 1.2–3.7× vs 全 prefill 2.8–28.3×（Fig 9）；chunk 开销 ≤25%（Fig 14）</td><td>TTFT 略升（Table 4）；重复 KV 读 N−j 次；tile 不对齐可 +32%（§4.3）</td></tr>
+<tr><td>stall-free batching（decode+chunk 混批）</td><td>多租户高并发；PagedAttention 大 batch 欲用而不敢用的部署</td><td>memory-bound 平台期吸收混批 token 的边际时延（Fig 5/6）；准入与在途 decode 解耦</td><td>Mistral 2.6×、Yi 3.7× 容量（摘要）；严格 SLO 3.5×（Fig 12）；P99 TBT 0.68→0.14s（Table 4）</td><td>τ 需按 SLO/硬件 profiling（Vidur）；τ 过小损失效率</td></tr>
+<tr><td>均匀微批 → PP 可行</td><td>跨节点大模型（无 NVLink 超集群）；Falcon-180B 级</td><td>微批等长 ⇒ stage 间等待恒定 ⇒ 气泡坍缩</td><td>Falcon 严格 3.6×/relaxed 1.48× 于 vLLM-TP4:PP2；端到端 5.6×（§5.3/摘要）；LLaMA2-70B 6.3×/4.3×（Fig 11a）</td><td>PP 仍需点对点激活传输；PB3（KV 长度差）仅缓解不消除</td></tr>
+</table>
+<h3>对 KV Cache 管理领域的遗产：chunked-prefill 成为框架标配</h3>
+<p>Sarathi-Serve 的遗产不在 KV 数据结构而在<strong>调度语义</strong>：它把"一个 iteration 该算多少 prefill token"变成一等公民（token budget），从而让 KV cache 的写入（prefill 建 KV）与读取（decode 读 KV）在同一批内以受控比例共存。这一语义已被主流框架吸收为默认：vLLM 的 V1 引擎在适用时默认启用 chunked prefill 且不可关闭（默认 budget 后升至 2048 量级），NVIDIA TensorRT-LLM 以 "Chunked Context" 提供同机制并做动态 chunk  sizing，SGLang 亦实现连续批处理 + chunked prefill；DeepSpeed 的 Dynamic SplitFuse 为同期独立工作。对 KV 管理研究而言，chunked-prefill 改变了问题的边界条件：prefill 的 KV 不再"一次性全量落盘"，而是分 chunk 增量写入并被后续 chunk 重复读取（N−j 次），这使得 KV 的写放大/读放大进入调度目标函数；后续 PD 分解系统（Splitwise/DistServe）选择把两阶段物理隔离以换取 prefill 效率，与 Sarathi 的"同池混批"构成互补路线——前者要 KV 跨副本迁移的高带宽互连，后者以少量 chunk 开销换零迁移。本文归档库中的 HiSparse 等分层 KV 工作同样默认运行在 chunked-prefill 调度之上。</p>
+
+<h2>8. 局限与边界</h2>
+<ul>
+<li><strong>论文自述</strong>：chunked prefill 比整段 prefill 慢（chunk 开销最高约 25%，Fig 14），故 TTFT 劣于 disaggregation 路线；与 Splitwise/DistServe/TetriInfer 的定量对比留作未来工作（§6）；token budget 静态、按 workload 动态调整留作未来工作（§5.1）；chunk 化带来重复 KV 读与 tile-quantization 敏感（§4.3）。</li>
+<li><strong>可证伪的外推风险一</strong>：收益依赖 decode 的 memory-bound 平台期宽度。若硬件 HBM 带宽/算力比变化（或模型线性层被稀疏化/量化使权重读取量骤降），平台期收窄，混批的"免费算力"假设弱化，τ 的最优值需重标。</li>
+<li><strong>可证伪的外推风险二</strong>：PB3（decode 间 KV 长度差导致的注意力成本差）只被缓解未消除；上下文窗口继续拉长（attention 占比上升）时，均匀 token 数 ≠ 均匀算力，气泡可能回潮。</li>
+<li><strong>可证伪的外推风险三</strong>：容量数字强依赖 SLO 定义（P99 TBT = 5×/25× 无干扰 decode 时延，§5.1）与 Poisson 到达假设；突发到达或更紧的 TTFT SLO 下，chunked prefill 的 TTFT 代价会被放大。</li>
+<li><strong>边界</strong>：单副本调度器，不涉及跨副本负载均衡/公平性（与 vLLM fairness、FastServe 抢占正交，§6）；评测止于 180B/8 卡，更大规模 PP 深度下的气泡结构未验证。</li>
+</ul>
+
+<h2>9. 参考</h2>
+<ul>
+<li>Amey Agrawal, Nitin Kedia, Ashish Panwar, Jayashree Mohan, Nipun Kwatra, Bhargav S. Gulavani, Alexey Tumanov, Ramachandran Ramjee. <em>Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve.</em> 18th USENIX Symposium on Operating Systems Design and Implementation (OSDI), 2024, pp. 117–133. <a href="https://www.usenix.org/conference/osdi24/presentation/agrawal">https://www.usenix.org/conference/osdi24/presentation/agrawal</a></li>
+<li>arXiv:2403.02310. <a href="https://arxiv.org/abs/2403.02310">https://arxiv.org/abs/2403.02310</a></li>
+<li>开源实现：<a href="https://github.com/microsoft/sarathi-serve">https://github.com/microsoft/sarathi-serve</a></li>
+<li>前驱：Sarathi（Agrawal et al., 2023, arXiv:2308.16369，piggybacking decodes with chunked prefills）；同期独立工作：DeepSpeed-FastGen Dynamic SplitFuse；谱系参照：Orca（OSDI'22）、vLLM/PagedAttention（SOSP'23）、Splitwise/DistServe（PD 分解）。</li>
+</ul>
+
+<div class="footer">由 paper-analysis skill 生成 · 内容严格依据论文原文 · 图片版权归属论文作者</div></div></div><div id="lightbox" onclick="lbClose()"><img id="lb-img" src="" alt=""><div class="lb-cap" id="lb-cap"></div></div><script>
+(function(){var capOf=function(im){var p=im.closest(".figure");if(!p)return"";var c=p.nextElementSibling;if(c&&c.classList&&c.classList.contains("figcap"))return c.textContent.trim();return "";};document.querySelectorAll(".figure img").forEach(function(im){im.addEventListener("click",function(){var b=document.getElementById("lightbox");document.getElementById("lb-img").src=im.src;document.getElementById("lb-cap").textContent=capOf(im);b.classList.add("on");});});window.lbClose=function(){document.getElementById("lightbox").classList.remove("on");};document.addEventListener("keydown",function(e){if(e.key==="Escape")lbClose();});})();
+</script></body></html>

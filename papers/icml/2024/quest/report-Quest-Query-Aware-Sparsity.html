@@ -1,0 +1,415 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quest: Query-Aware Sparsity for Efficient Long-Context LLM Inference</title>
+<style>
+:root { --fg:#0f172a; --muted:#5b6b7c; --bg:#f4f6f8; --card:#ffffff;
+        --border:#d8e0e8; --link:#0f5c8a; --accent:#0f5c8a; --accent-bg:#eaf3f9;
+        --warn:#b45309; --warn-bg:#fef3c7; }
+* { box-sizing:border-box; }
+body { margin:0; font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+       color:var(--fg); background:var(--bg); line-height:1.7; }
+a { color:var(--link); }
+.wrap { max-width:1000px; margin:0 auto; padding:32px 20px 64px; }
+.card { background:var(--card); border:1px solid var(--border); border-radius:14px;
+        padding:36px 44px; box-shadow:0 1px 3px rgba(15,23,42,.05); }
+.venue { display:inline-block; background:var(--accent-bg); color:var(--accent);
+         font-size:.8rem; font-weight:600; border-radius:6px; padding:2px 10px; margin-bottom:10px; }
+h1 { font-size:1.45rem; line-height:1.4; margin:0 0 6px; }
+.title-zh { font-size:1.1rem; color:var(--muted); font-weight:500; margin:0 0 14px; }
+.meta { color:var(--muted); font-size:.88rem; margin-bottom:18px; }
+.meta a { word-break:break-all; }
+.headline { background:var(--accent-bg); border-left:4px solid var(--accent);
+            border-radius:0 10px 10px 0; padding:12px 16px; font-size:1.02rem;
+            font-weight:600; margin:22px 0 8px; }
+h2 { font-size:1.22rem; margin:34px 0 10px; padding-left:12px;
+     border-left:4px solid var(--accent); line-height:1.4; }
+h3 { font-size:1.02rem; margin:22px 0 8px; }
+h4 { font-size:.95rem; margin:16px 0 6px; color:var(--accent); }
+p { margin:10px 0; font-size:.95rem; }
+ul,ol { margin:8px 0; padding-left:22px; }
+li { margin:4px 0; font-size:.93rem; }
+code { background:#eef2f6; border-radius:4px; padding:1px 5px; font-size:.86em;
+       font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+pre { background:#0f172a; color:#e2e8f0; border-radius:10px; padding:12px 16px;
+      font-size:.82rem; line-height:1.55; overflow-x:auto;
+      font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+table { border-collapse:collapse; width:100%; margin:12px 0; font-size:.86rem; }
+th,td { border:1px solid var(--border); padding:6px 9px; text-align:left; vertical-align:top; }
+th { background:var(--accent-bg); font-weight:600; }
+td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+.fig { margin:14px 0; padding:12px; border:1px solid var(--border); border-radius:10px; background:#fff; }
+.fig img { max-width:100%; display:block; margin:0 auto; border:1px solid #eef2f6; }
+.figcap { font-size:.82rem; color:var(--muted); margin-top:8px; line-height:1.6; }
+.figcap b { color:var(--fg); }
+.note { background:var(--warn-bg); border-left:4px solid var(--warn); padding:8px 12px;
+        border-radius:0 8px 8px 0; font-size:.88rem; margin:10px 0; }
+.src { color:var(--muted); font-size:.8rem; }
+.scen { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px 0; }
+.scen > div { border:1px solid var(--border); border-radius:10px; padding:10px 12px; font-size:.88rem; }
+.scen h5 { margin:0 0 6px; font-size:.86rem; color:var(--accent); }
+.scen ul { padding-left:18px; margin:4px 0; }
+.scen li { font-size:.86rem; }
+svg { display:block; margin:8px auto; max-width:100%; }
+svg text { font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+.toc { background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:10px 16px; font-size:.88rem; }
+.toc ol { margin:6px 0; padding-left:20px; }
+</style></head><body><div class="wrap"><div class="card">
+
+<h1>Quest: Query-Aware Sparsity for Efficient Long-Context LLM Inference</h1>
+<div class="title-zh">Quest：面向长上下文 LLM 推理的 query 感知 KV Cache 稀疏化</div>
+<span class="venue">ICML 2024</span>
+<div class="meta">
+来源：ICML 2024（PMLR 235, Vienna）｜ arXiv:2406.10774（v1, 2024-06-16）｜
+开源：<a href="https://github.com/mit-han-lab/Quest">mit-han-lab/Quest</a>（CUDA kernel，基于 FlashInfer）<br>
+作者：Jiaming Tang*（上海交大/MIT）, Yilong Zhao*（上海交大/UW）, Kan Zhu（UW）, Guangxuan Xiao（MIT）, Baris Kasikci（UW）, Song Han（MIT/NVIDIA）（*同等贡献）<br>
+归档日期：2026-11-03 ｜ 链接：<a href="https://arxiv.org/abs/2406.10774">arXiv:2406.10774</a>
+</div>
+<div class="headline">一句话总结：Quest 在 decode 阶段用每页 KV 的逐通道 min/max Key 元数据与当前 Query 做上界估计，只加载 Top-K 关键页做精确 attention——32K 上下文下 self-attention 加速 7.03×、端到端（4-bit 权重）加速 2.23×（§4.3, Fig.9/10），且 passkey / LongBench / PG19 精度近无损（§4.2）。</div>
+
+<div class="toc"><b>章节</b><ol>
+<li>背景与问题</li><li>核心洞察</li><li>具体设计</li><li>原始原理图解读</li>
+<li>技术点前后对比</li><li>测试评估</li><li>应用场景与收益来源总结</li><li>局限与边界</li><li>参考</li></ol></div>
+
+<h2>1. 背景与问题</h2>
+<p>长上下文（128K–1M）推理的瓶颈在 decode 阶段的 KV Cache 读取。论文给出量化陈述（Llama-7B、32K 上下文、FP16）：</p>
+<ul>
+<li><b>KV Cache 体积</b>：32K 上下文占 16GB（论文脚注公式：2(K,V) × 32 层 × 32K token × 32 head × 128 dim × 2B）（§1, §3.1）。</li>
+<li><b>读取时延占比</b>：该 KV 在 RTX4090 上至少 11ms 才能读完，占推理时延 &gt;50%（§1 脚注：FP16 FlashInfer 实测）；单个 decode step 中 K/V 加载占 53% 时间（§3.1）。</li>
+<li><b>decode 主导 E2E</b>：16K prompt + 512 输出时，&gt;86% 的时间花在 decode 阶段（§3.1）。</li>
+<li><b>attention 本身高度稀疏</b>：以"PG19 perplexity 增幅 &lt;0.01"为标准测量各层可剪比例，除前两层（稀疏度 &lt;10%）外，其余层 &gt;90% 的 token 可去掉（§3.2, Fig.3）。</li>
+<li><b>既有 eviction 方法的缺陷</b>：H2O / TOVA / StreamingLLM 依据历史信息或固定窗口<b>永久丢弃</b> token，被丢的 token 可能对未来的 query 关键——10K passkey 检索中三者在 256–512 token 预算下准确率仅 0–8%，Quest 为 99–100%（§4.2.2, Table 1）。</li>
+<li><b>关键性随 query 变化</b>：prompt "A is B. C is D. A is" 的 attention map 中，token "B" 在被 "is" 查询前注意力分数一直很低、被 "is" 查询时变为关键（§3.3, Fig.2）——静态/历史准则无法预知。</li>
+</ul>
+<div class="fig"><img src="@@FIG:q_fig1_paradigms@@" alt="Figure 1">
+<div class="figcap"><b>论文 Fig.1</b>：三种 attention 范式。(a) dense：O(T) 全量加载，精度 100%；(b) query-agnostic 稀疏（StreamingLLM/H2O 等）：O(L) 加载但被 evict 的 token 不可再 attend，精度 2%（passkey 口径）；(c) Quest：O(L) 元数据 + K 页加载，token 不被删除、按当前 query 动态选择，精度 100%。</div></div>
+
+<h2>2. 核心洞察</h2>
+<h3>洞察一：decode 的代价是"搬 KV"，不是"算 attention"</h3>
+<p><b>观察</b>：单 decode step 中 K/V 加载占 53% 时间；32K KV = 16GB、读一遍 ≥11ms（§3.1）。<b>推论</b>：任何能把"每步读全量 KV"变成"每步读少量 KV"的方法，收益上限 ≈ 内存搬运量的缩减比——这解释了为何 Quest 的加速比与稀疏比近似成正比（§4.3.1）。</p>
+<h3>洞察二：稀疏是 query 的函数，不是历史的函数</h3>
+<p><b>观察</b>：同一 token 的关键性随当前 query 翻转（Fig.2）；H2O 等历史准则的 Top-10 召回率远低于 full attention，Quest 的召回率贴近 full（§3.3, Fig.4）。<b>推论</b>：选择准则必须在线地、per-step 地使用 Q 向量；同时不能删除任何 token（否则未来 query 无解），只能"本步不加载"。</p>
+<h3>洞察三：页级 min/max 元数据足以给出"不漏关键页"的评分上界</h3>
+<p><b>观察</b>：对页内任一 Key 分量 K<sub>i</sub> ∈ [m<sub>i</sub>, M<sub>i</sub>]，无论 Q<sub>i</sub> 符号如何都有 Q<sub>i</sub>K<sub>i</sub> ≤ max(Q<sub>i</sub>m<sub>i</sub>, Q<sub>i</sub>M<sub>i</sub>)（§3.4 的逐通道论证）。<b>推论</b>：每页只需 2 个 d 维向量（min Key / max Key）即可算出该页注意力分数（softmax 前）的上界 Σ<sub>i</sub> max(Q<sub>i</sub>m<sub>i</sub>, Q<sub>i</sub>M<sub>i</sub>)，用它做 Top-K 选页既便宜（每页 1 个 token 的读取量）又不会系统性低估含高分 token 的页。</p>
+<h3>洞察四：稀疏度在层间不均匀，前两层必须保留全量</h3>
+<p><b>观察</b>：前两层可剪比例 &lt;10%，其余层 &gt;90%（Fig.3）。<b>推论</b>：统一稀疏比会伤精度；Quest 与所有基线都只对第 3 层及以后生效（§3.4, §4.1），该选择与选择算法本身正交。</p>
+
+<h2>3. 具体设计</h2>
+<h3>设计一：页粒度 KV 管理 + min/max 元数据维护</h3>
+<p><b>动机</b>：token 级选择的元数据与打分开销过大；页（PagedAttention，vLLM）粒度把元数据摊薄到 1/S（S = page size）。<b>做法</b>：KV Cache 按页存放；新 token 插入页时逐通道更新该页的 M<sub>i</sub> = max(M<sub>i</sub>, k<sub>i</sub>)、m<sub>i</sub> = min(m<sub>i</sub>, k<sub>i</sub>)（Algorithm 1 上半）；元数据随页常驻，读取量 ≈ 2M·L/S 字节（M = 单 K/V 向量字节，L = 序列长）。<b>代价/取舍</b>：min/max 只保留极值信息，页内分布丢失 → 上界可能宽松（见 §8 误差讨论）；页越大元数据越省但选择粒度越粗。</p>
+<h3>设计二：query-aware 上界估计 + Top-K 页选择</h3>
+<p><b>动机</b>：要不漏关键 token，就应选"含最高注意力分数 token"的页；精确计算需要读全量 KV，故用上界代替（§3.4）。<b>做法</b>：每 decode step，对每页算 score = Σ<sub>i</sub> max(q<sub>i</sub>·M<sub>i</sub>, q<sub>i</sub>·m<sub>i</sub>)（Algorithm 1 下半，逐通道乘后取 per-channel max 再求和）；用 RAFT 的 batched Top-K kernel 取分数最高的 K 页（K 为超参，如 128/256/…/4096 token 预算）；仅对这 K 页做正常 self-attention。前两层保持全量 cache。<b>代价/取舍</b>：上界是充分非必要条件——高分页可能因极值通道与 Q 不对齐而被高估（false positive），代价是多加载若干页；Top-K 的 K 固定，不随序列长自适应。</p>
+<h3>设计三：与 FlashAttention/FlashInfer 集成的稀疏 kernel</h3>
+<p><b>动机</b>：选择算法必须落到 kernel 才有收益；且要与现有推理栈（PagedAttention、量化）兼容。<b>做法</b>：基于 FlashInfer 实现三个 kernel：① Criticality Estimation（读 min/max 元数据，逐页打分）；② Top-K Filtering（RAFT batched Top-K，&lt;128K 序列下 5–10µs）；③ Approximate Attention（把 Top-K 页索引作为稀疏加载索引喂给 paged attention，等价于 FlashInfer 在序列长 = 预算 B 时的开销，与总序列长无关）（§4.3.1, Fig.8）。与 4-bit 权重量化（AWQ）正交可叠加。<b>代价/取舍</b>：短序列下估计 kernel 吃不满带宽、相对收益小（Fig.8a）；H2O 等基线因需 O(n²) 历史分数而无法用 FlashAttention，Quest 无此限制。</p>
+
+<h2>4. 原始原理图解读</h2>
+
+<h3>图 A：注意力图显示关键性依赖 query（论文 Fig.2）</h3>
+<div class="fig"><img src="@@FIG:q_fig2_attnmap@@" alt="Figure 2">
+<div class="figcap"><b>复述</b>：prompt "A is B. C is D. A is" 在 Llama-2-7b 第 16 层某 head 的 attention map；行 = 被查询的历史 token，列 = 查询 token。token "B" 所在行在被 "D" 等查询时分数低（"Token 'B' was not critical"），在被最后的 "is" 查询时分数高（"Token 'B' is critical now"）。<b>原理</b>：关键性 = f(当前 Q)，历史累积分数（H2O 类）与固定窗口（StreamingLLM 类）都无法表达这种翻转。<b>对应正文</b>：§3.3 的动机实验；直接否定 query-agnostic 稀疏（Fig.1b），支撑设计二的 per-step 在线估计。</div></div>
+
+<h3>图 B：逐层可稀疏度与 oracle 对齐（论文 Fig.3）</h3>
+<div class="fig"><img src="@@FIG:q_fig3_layersparsity@@" alt="Figure 3">
+<div class="figcap"><b>复述</b>：LongChat-7B 各层在"PG19 perplexity 增幅 &lt;0.01"约束下的可剪比例：layer 0–1 &lt;10%，layer 2–31 &gt;90%；三条曲线为 Query-aware Sparsity 上限、Oracle、Quest Estimation，Quest 与 Oracle 高度贴合。<b>原理</b>：浅层承担局部/位置类信息，稀疏会直接伤 perplexity；深层注意力集中，可大幅剪枝。估计曲线贴近 oracle 说明 min/max 上界选页的排序质量接近"知道真实分数"的选法。<b>对应正文</b>：§3.2 的稀疏潜力 + §3.4 的可行性验证；也是"前两层全量"这一工程选择的出处（§4.1）。</div></div>
+
+<h3>图 C：Top-10 召回率对比（论文 Fig.4）</h3>
+<div class="fig"><img src="@@FIG:q_fig4_recall@@" alt="Figure 4">
+<div class="figcap"><b>复述</b>：passkey 10K、LongChat-7b 上，各方法选中 token 与 full attention 的 Top-10 真关键 token 的重合率随预算变化：Quest 贴近 1.0，H2O 显著偏低。<b>原理</b>：召回率度量"选择准则是否找对了 token"；历史准则在关键 token 尚未被查询时已将其 evict，召回率结构性偏低。<b>对应正文</b>：§3.3 的量化证据；解释 Table 1 中 eviction 基线 passkey 准确率 ≤10% 而 Quest ≥88% 的差距来源。</div></div>
+
+<h3>图 D：两阶段工作流——核心机制图（论文 Fig.5）</h3>
+<div class="fig"><img src="@@FIG:q_fig5_workflow@@" alt="Figure 5">
+<div class="figcap"><b>复述</b>：顶部为按页组织的 KV Cache（Page 1…Page N，每页 S 个 Key 向量）；每页向下归约出两行元数据：Element-wise Min Key（青）与 Element-wise Max Key（黄）。Stage 1（虚线框）：当前 Query（右红条）与每页 min/max 做 element-wise product，取 per-channel max，再 sum 得到单值页分（示例：39 ✓、32 ✗）；Stage 2：仅对 Top-K 页（打勾者）加载真实 KV 做稀疏 attention，落选页（打叉者）本步不读。<b>原理</b>：把"读 L 个 token"替换为"读 L/S 个元数据 token + K 个真实 token"；打分只依赖 Q 与元数据，故可 per-step 重算、无需历史状态。<b>对应正文</b>：Algorithm 1 的图形化；内存搬运公式 1/S + K·S/L（§3.5）即由该图的两类 Load 箭头导出。</div></div>
+
+<h3>图 E：kernel 级时延（论文 Fig.8）</h3>
+<div class="fig"><img src="@@FIG:q_fig8_kernels@@" alt="Figure 8">
+<div class="figcap"><b>复述</b>：(a) Criticality Estimation 的归一化时延随序列长增长趋近 1/Page Size（页大小 4/8/16/32 四条曲线）；短序列时因吃不满带宽而高于渐近值。(b) Approximate Attention 在给定 token 预算下时延为常数（水平线），与 FlashInfer 在序列长 = 预算处相交。<b>原理</b>：估计只读元数据（∝ L/S），attention 只读 K 页（∝ B），两者都与"全量 L"解耦。<b>对应正文</b>：§4.3.1；是 7.03× 的分解来源（估计 + Top-K + 稀疏 attention 三项之和 vs FlashInfer 全量）。</div></div>
+
+<h3>图 F：self-attention 时延分解（论文 Fig.9）</h3>
+<div class="fig"><img src="@@FIG:q_fig9_breakdown@@" alt="Figure 9">
+<div class="figcap"><b>复述</b>：序列长 8192/16384/32768 下，Quest（预算 1024/2048/4096）三 kernel 堆叠时延 vs Full Cache：加速比 1.69× / 2.92× / 4.86×（预算 4096 口径，图中箭头）；正文另报 32K + 预算 2048 时 7.03×（PyTorch profiler 口径）。堆叠中 Approximate Attention 占主体，Criticality Estimation 为薄层，Top-K 几乎不可见。<b>原理</b>：加速比 ≈ 内存搬运缩减比（memory-bound）；序列越长、预算占比越小，收益越大。<b>对应正文</b>：§4.3.1 的 headline 数字出处。</div></div>
+
+<h3>图 G：端到端时延（论文 Fig.10）</h3>
+<div class="fig"><img src="@@FIG:q_fig10_e2e@@" alt="Figure 10">
+<div class="figcap"><b>复述</b>：Ada 6000 上单 batch decode 单 token 平均时延：(a) FP16 权重、(b) 4-bit（AWQ）权重；FlashInfer 随上下文 8K→32K 显著上升，Quest 各预算曲线近乎平坦；32K + 预算 2048 时 FP16 加速 1.74×、4-bit 加速 2.23×。<b>原理</b>：E2E 中除 attention 外还有 FFN/权重读取等固定项，故 E2E 加速 &lt; kernel 加速；量化压缩了固定项中的权重读取，反而放大 attention 占比、使 Quest 的相对收益升到 2.23×。<b>对应正文</b>：§4.3.2；说明 Quest 与量化正交且互补。</div></div>
+
+<h2>5. 技术点前后对比</h2>
+
+<h3>技术点一：页级 min/max 摘要（元数据层）</h3>
+<h4>架构视图（前 / 后）</h4>
+<div class="fig"><svg viewBox="0 0 960 280" width="960" height="280">
+<rect x="8" y="8" width="452" height="264" rx="10" fill="#fbfcfe" stroke="#d8e0e8"/>
+<text x="24" y="32" font-size="14" font-weight="700" fill="#0f5c8a">前：KV Cache = 裸 token 数组</text>
+<rect x="28" y="52" width="400" height="46" rx="6" fill="#7dd3fc" stroke="#0369a1"/>
+<text x="40" y="72" font-size="11">K/V token 0 … token L-1（连续或 paged 存放）</text>
+<text x="40" y="88" font-size="10" fill="#0c4a6e">每 decode step 读取量 = 2·M·L 字节（全量）</text>
+<text x="28" y="122" font-size="11" fill="#5b6b7c">无任何页级统计信息；想"选页"只能先读页内数据</text>
+<text x="28" y="142" font-size="11" fill="#b45309">⇒ 选择与读取耦合：不读就无法判断重要性（死锁式开销）</text>
+<rect x="28" y="160" width="400" height="44" rx="6" fill="#eef2f6" stroke="#94a3b8"/>
+<text x="40" y="178" font-size="11">替代路线（H2O/TOVA）：维护历史注意力分数 → 永久 evict</text>
+<text x="40" y="194" font-size="10" fill="#b45309">代价：被 evict token 对未来 query 不可用（Fig.1b, Table 1）</text>
+<rect x="500" y="8" width="452" height="264" rx="10" fill="#fbfcfe" stroke="#d8e0e8"/>
+<text x="516" y="32" font-size="14" font-weight="700" fill="#0f5c8a">后：页 + 每页 2×d 维 min/max 元数据</text>
+<g font-size="10">
+<rect x="516" y="50" width="86" height="40" rx="4" fill="#7dd3fc" stroke="#0369a1"/><text x="524" y="68">Page 1</text><text x="524" y="82">S 个 KV</text>
+<rect x="610" y="50" width="86" height="40" rx="4" fill="#7dd3fc" stroke="#0369a1"/><text x="618" y="68">Page 2</text><text x="618" y="82">S 个 KV</text>
+<rect x="704" y="50" width="30" height="40" rx="4" fill="#fff" stroke="#94a3b8"/><text x="712" y="74">…</text>
+<rect x="742" y="50" width="86" height="40" rx="4" fill="#7dd3fc" stroke="#0369a1"/><text x="750" y="68">Page N</text><text x="750" y="82">S 个 KV</text>
+<rect x="516" y="98" width="86" height="26" rx="4" fill="#2dd4bf"/><text x="522" y="115" fill="#042f2e">min Key (d)</text>
+<rect x="516" y="126" width="86" height="26" rx="4" fill="#facc15"/><text x="522" y="143" fill="#422006">max Key (d)</text>
+<rect x="610" y="98" width="86" height="26" rx="4" fill="#2dd4bf"/><text x="616" y="115" fill="#042f2e">min Key (d)</text>
+<rect x="610" y="126" width="86" height="26" rx="4" fill="#facc15"/><text x="616" y="143" fill="#422006">max Key (d)</text>
+<rect x="742" y="98" width="86" height="26" rx="4" fill="#2dd4bf"/><text x="748" y="115" fill="#042f2e">min Key (d)</text>
+<rect x="742" y="126" width="86" height="26" rx="4" fill="#facc15"/><text x="748" y="143" fill="#422006">max Key (d)</text>
+</g>
+<line x1="559" y1="90" x2="559" y2="98" stroke="#334155"/><line x1="653" y1="90" x2="653" y2="98" stroke="#334155"/><line x1="785" y1="90" x2="785" y2="98" stroke="#334155"/>
+<text x="516" y="172" font-size="11" fill="#16a34a">元数据读取量 ≈ 2·M·L/S（每页 1 个 token 的量）</text>
+<text x="516" y="190" font-size="11" fill="#16a34a">插入时增量维护: M=max(M,k), m=min(m,k)（Alg.1）→ O(d)/token</text>
+<text x="516" y="214" font-size="11" fill="#5b6b7c">变化组件: 页结构（沿用 PagedAttention）+ 元数据字段（新增）</text>
+<text x="516" y="232" font-size="11" fill="#5b6b7c">+ 插入路径上的归约更新（新增）；KV 本体不删除、不修改</text>
+<text x="516" y="256" font-size="10" fill="#5b6b7c">示例量级: S=16 时元数据 = 全量的 1/16（§3.5, Fig.8a 渐近线）</text>
+</svg>
+<div class="figcap">存储结构对比：新增的只是每页两个 d 维向量，却把"判断页重要性"的读取成本从 S 个 token 降到 1 个 token 当量。</div></div>
+<h4>场景视图（前 / 后）</h4>
+<div class="scen"><div><h5>前：长上下文 decode 的内存墙</h5><ul>
+<li>32K 上下文 KV = 16GB；单步读取 ≥11ms、占 decode step 53%（§3.1）。</li>
+<li>eviction 路线（H2O/TOVA/StreamingLLM）以"永久删除"换空间，长依赖任务（passkey）准确率崩塌（Table 1）。</li>
+<li>无元数据时，任何选择策略都要先付全量读取代价。</li></ul></div>
+<div><h5>后：元数据使"先判断后读取"成立</h5><ul>
+<li>页粒度（S=16 默认口径）+ min/max：估计阶段读取 = 全量的 1/S。</li>
+<li>KV 永不删除 → passkey 100K 在 2048 预算下仍 100%（Table 1）。</li>
+<li>元数据与量化正交：4-bit 权重下收益进一步放大（2.23×, Fig.10b）。</li></ul></div></div>
+<h4>时序图：元数据构建与维护（prefill → decode 插入）</h4>
+<div class="fig"><svg viewBox="0 0 960 240" width="960" height="240">
+<text x="20" y="22" font-size="13" font-weight="700" fill="#0f5c8a">元数据生命周期（泳道：prefill / decode 插入 / 元数据状态）</text>
+<text x="20" y="52" font-size="11" fill="#5b6b7c">Prefill</text>
+<rect x="110" y="38" width="180" height="26" rx="4" fill="#0f5c8a"/><text x="120" y="55" font-size="10" fill="#fff">全量 attention 生成 K/V, 按页写入</text>
+<rect x="294" y="38" width="150" height="26" rx="4" fill="#16a34a"/><text x="302" y="55" font-size="10" fill="#fff">逐页归约 min/max（并行归约）</text>
+<line x1="290" y1="51" x2="294" y2="51" stroke="#334155" marker-end="url(#arq1)"/>
+<text x="20" y="96" font-size="11" fill="#5b6b7c">Decode 每步</text>
+<rect x="110" y="82" width="120" height="26" rx="4" fill="#c2661b"/><text x="118" y="99" font-size="10" fill="#fff">新 token 的 K/V</text>
+<rect x="234" y="82" width="150" height="26" rx="4" fill="#16a34a"/><text x="242" y="99" font-size="10" fill="#fff">落入页: M=max(M,k), m=min(m,k)</text>
+<line x1="230" y1="95" x2="234" y2="95" stroke="#334155" marker-end="url(#arq1)"/>
+<text x="392" y="99" font-size="10" fill="#5b6b7c">O(d) 每 token, 与 attention 计算并行可隐藏</text>
+<text x="20" y="140" font-size="11" fill="#5b6b7c">元数据状态</text>
+<rect x="110" y="126" width="700" height="26" rx="4" fill="#fef9c3" stroke="#ca8a04"/>
+<text x="120" y="143" font-size="10" fill="#422006">每页 (m, M) 单调收敛：m 只减不增、M 只增不减 ⇒ 上界随插入变宽松但始终有效（不会漏报）</text>
+<text x="20" y="180" font-size="11" fill="#5b6b7c">依赖关系：元数据更新依赖当步 K；估计（技术点二）依赖元数据就绪；</text>
+<text x="20" y="198" font-size="11" fill="#5b6b7c">页写满换页时元数据随新页重置。前两层不参与选择但元数据维护可跳过以省开销（实现细节, 论文未强制）。</text>
+<defs><marker id="arq1" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#334155"/></marker></defs>
+</svg>
+<div class="figcap">构建时序：prefill 一次性归约 + decode 增量更新；单调性保证任意时刻元数据都是该页当前内容的合法 min/max。</div></div>
+<h4>IPO 变化表</h4>
+<table><tr><th style="width:60px"></th><th>前</th><th>后</th></tr>
+<tr><td><b>Input</b></td><td>KV Cache：L 个 token 的 K/V 张量（2·M·L 字节），无页级统计</td><td>同 KV 张量 + 每页 (m, M) 两个 d 维向量（共 2·M·L/S 字节），随插入增量维护</td></tr>
+<tr><td><b>Process</b></td><td>插入即追加写；选择信息只能事后从历史注意力分数（H2O）或位置（StreamingLLM）推断</td><td>插入时逐通道比较更新 min/max（Algorithm 1 上半）；控制流增加"页 → 元数据"的归约路径</td></tr>
+<tr><td><b>Output</b></td><td>判断页重要性需读 S 个 token/页；或永久 evict 造成不可逆信息损失</td><td>判断页重要性只需读 1 个 token 当量/页（1/S）；KV 全量保留、按步选择，长依赖任务精度保住（Table 1）</td></tr></table>
+
+<h3>技术点二：query-aware 上界估计与 Top-K 页选择</h3>
+<h4>架构视图（前 / 后）</h4>
+<div class="fig"><svg viewBox="0 0 960 300" width="960" height="300">
+<rect x="8" y="8" width="452" height="284" rx="10" fill="#fbfcfe" stroke="#d8e0e8"/>
+<text x="24" y="32" font-size="14" font-weight="700" fill="#0f5c8a">前：选择准则与 query 无关</text>
+<rect x="28" y="50" width="190" height="44" rx="6" fill="#eef2f6" stroke="#94a3b8"/>
+<text x="38" y="68" font-size="11">H2O: 历史注意力分数累加</text><text x="38" y="84" font-size="10" fill="#b45309">需 O(n²) 分数, 不能用 FlashAttn</text>
+<rect x="228" y="50" width="190" height="44" rx="6" fill="#eef2f6" stroke="#94a3b8"/>
+<text x="238" y="68" font-size="11">StreamingLLM: 首尾固定窗口</text><text x="238" y="84" font-size="10" fill="#b45309">窗口外关键 token 不可达</text>
+<rect x="28" y="104" width="390" height="40" rx="6" fill="#fef3c7" stroke="#b45309"/>
+<text x="38" y="121" font-size="11">准则在 token 插入/历史阶段定死 → 与当前 Q 无关</text>
+<text x="38" y="137" font-size="10" fill="#b45309">Top-10 召回率远低于 full（Fig.4）；passkey 准确率 ≤10%（Table 1）</text>
+<rect x="28" y="156" width="390" height="44" rx="6" fill="#fff" stroke="#94a3b8"/>
+<text x="38" y="174" font-size="11">TOVA: 仅按当前 query 决定"永久丢弃"</text>
+<text x="38" y="190" font-size="10" fill="#b45309">丢弃不可逆 → 未来 query 无解（同 Fig.1b 缺陷）</text>
+<text x="28" y="226" font-size="11" fill="#5b6b7c">共同点：选择结果跨 step 复用或被固化，无法表达"关键性随 Q 翻转"（Fig.2）</text>
+<rect x="500" y="8" width="452" height="284" rx="10" fill="#fbfcfe" stroke="#d8e0e8"/>
+<text x="516" y="32" font-size="14" font-weight="700" fill="#0f5c8a">后：per-step 上界打分 + Top-K</text>
+<rect x="516" y="50" width="200" height="40" rx="6" fill="#f87171" stroke="#b91c1c"/>
+<text x="526" y="67" font-size="11" fill="#fff">当前 Query q（d 维）</text><text x="526" y="83" font-size="10" fill="#fee2e2">每 decode step 变化</text>
+<rect x="736" y="50" width="200" height="40" rx="6" fill="#facc15" stroke="#ca8a04"/>
+<text x="746" y="67" font-size="10" fill="#422006">每页 (m, M) 元数据</text><text x="746" y="83" font-size="10" fill="#422006">L/S 页 × 2d 维</text>
+<rect x="516" y="104" width="420" height="46" rx="6" fill="#eaf3f9" stroke="#0f5c8a"/>
+<text x="526" y="122" font-size="11">score(page) = Σ_i max(q_i·M_i, q_i·m_i)  ≥  max_{k∈page} q·k</text>
+<text x="526" y="138" font-size="10" fill="#5b6b7c">逐通道上界（符号无关）求和 → 页级注意力分数上界（§3.4）</text>
+<line x1="616" y1="90" x2="616" y2="104" stroke="#334155" marker-end="url(#arq2)"/>
+<line x1="836" y1="90" x2="836" y2="104" stroke="#334155" marker-end="url(#arq2)"/>
+<rect x="516" y="162" width="200" height="36" rx="6" fill="#16a34a"/>
+<text x="526" y="184" font-size="11" fill="#fff">Top-K 页（RAFT, 5–10µs）</text>
+<rect x="736" y="162" width="200" height="36" rx="6" fill="#c2661b"/>
+<text x="746" y="184" font-size="11" fill="#fff">仅 K 页做精确 attention</text>
+<line x1="716" y1="180" x2="736" y2="180" stroke="#334155" marker-end="url(#arq2)"/>
+<line x1="616" y1="150" x2="616" y2="162" stroke="#334155" marker-end="url(#arq2)"/>
+<text x="516" y="222" font-size="11" fill="#16a34a">选择 per-step 重算、无状态 → 关键性翻转可被跟踪（Fig.2/4）</text>
+<text x="516" y="240" font-size="11" fill="#16a34a">估计与 oracle 稀疏曲线贴合（Fig.3）→ 排序质量接近真分数</text>
+<text x="516" y="264" font-size="10" fill="#5b6b7c">变化组件: 打分函数（新增, 无状态）+ Top-K 算子（新增）;</text>
+<text x="516" y="280" font-size="10" fill="#5b6b7c">前两层跳过选择（稀疏度 &lt;10%, Fig.3）</text>
+<defs><marker id="arq2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#334155"/></marker></defs>
+</svg>
+<div class="figcap">选择准则对比：前为"与 Q 无关的固化准则"，后为"每步用 Q 与元数据现算的无状态准则"。</div></div>
+<h4>场景视图（前 / 后）</h4>
+<div class="scen"><div><h5>前：长依赖任务不可用稀疏</h5><ul>
+<li>passkey 10K：预算 256–512 时 H2O/TOVA/StreamingLLM 准确率 0–8%（Table 1）。</li>
+<li>100K：基线 ≤10%，且 H2O 需 O(n²) 历史分数、无法配 FlashAttention（§4.2.2）。</li>
+<li>稀疏收益与精度损失绑定，预算越小崩得越快。</li></ul></div>
+<div><h5>后：1% 预算保住长依赖</h5><ul>
+<li>passkey 10K：预算 64 即 99%、512 起 100%（Table 1）；100K：预算 1024 达 96%、2048 达 100%。</li>
+<li>LongBench 六任务在 1/5–1/10 稀疏度下无损（含前两层全量口径, §4.2.3）。</li>
+<li>PG19 perplexity 与 full cache 重合（Fig.6）。</li></ul></div></div>
+<h4>时序图：摘要构建 → 估计 → 页选择 → 精确 attention（单 decode step）</h4>
+<div class="fig"><svg viewBox="0 0 960 320" width="960" height="320">
+<text x="20" y="22" font-size="13" font-weight="700" fill="#0f5c8a">单 decode step 的四阶段时序（泳道）</text>
+<text x="20" y="52" font-size="11" fill="#5b6b7c">① 摘要就绪</text>
+<rect x="130" y="38" width="150" height="26" rx="4" fill="#facc15" stroke="#ca8a04"/><text x="138" y="55" font-size="10" fill="#422006">页元数据 (m,M) 已维护</text>
+<text x="290" y="55" font-size="10" fill="#5b6b7c">读取 2·M·L/S 字节（= 全量 1/S）</text>
+<text x="20" y="96" font-size="11" fill="#5b6b7c">② 估计</text>
+<rect x="130" y="82" width="190" height="26" rx="4" fill="#0f5c8a"/><text x="138" y="99" font-size="10" fill="#fff">q 与 (m,M) 逐通道乘 + per-ch max + sum</text>
+<line x1="280" y1="51" x2="225" y2="82" stroke="#334155" marker-end="url(#arq3)"/>
+<text x="330" y="99" font-size="10" fill="#5b6b7c">Estimation kernel; 时延渐近 = FlashInfer 的 1/S（Fig.8a）</text>
+<text x="20" y="140" font-size="11" fill="#5b6b7c">③ 页选择</text>
+<rect x="130" y="126" width="150" height="26" rx="4" fill="#16a34a"/><text x="138" y="143" font-size="10" fill="#fff">RAFT Top-K 页索引</text>
+<line x1="320" y1="95" x2="205" y2="126" stroke="#334155" marker-end="url(#arq3)"/>
+<text x="290" y="143" font-size="10" fill="#5b6b7c">5–10µs（&lt;128K）; 内存搬运可忽略（§4.3.1）</text>
+<text x="20" y="184" font-size="11" fill="#5b6b7c">④ 精确 attention</text>
+<rect x="130" y="170" width="230" height="26" rx="4" fill="#c2661b"/><text x="138" y="187" font-size="10" fill="#fff">paged sparse attention: 仅加载 K 页真实 KV</text>
+<line x1="205" y1="152" x2="205" y2="170" stroke="#334155" marker-end="url(#arq3)"/>
+<text x="370" y="187" font-size="10" fill="#5b6b7c">读取 2·M·K·S 字节; 时延 = FlashInfer@seq=B, 与 L 无关（Fig.8b）</text>
+<rect x="130" y="210" width="230" height="26" rx="4" fill="#7c2d12"/><text x="138" y="227" font-size="10" fill="#fff">softmax 仅覆盖选中页 → 输出为近似</text>
+<line x1="245" y1="196" x2="245" y2="210" stroke="#334155" marker-end="url(#arq3)"/>
+<text x="370" y="227" font-size="10" fill="#b45309">近似点: 归一化分母只用选中 token（误差见 §8）</text>
+<line x1="60" y1="252" x2="900" y2="252" stroke="#94a3b8"/>
+<text x="60" y="270" font-size="10" fill="#5b6b7c">t: ①→②→③→④ 严格串行依赖; ① 的维护（上一步插入）与 ④ 的计算可并行</text>
+<text x="60" y="288" font-size="10" fill="#5b6b7c">总搬运 = 2M·L/S + 2M·K·S = 全量 × (1/S + K·S/L); 例 S=16, L=64K, B=4K → 1/8（§3.5）</text>
+<text x="60" y="306" font-size="10" fill="#16a34a">32K+B2048 实测: self-attention 7.03×（Fig.9）; 堆叠 1.69/2.92/4.86× @B4096</text>
+<defs><marker id="arq3" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#334155"/></marker></defs>
+</svg>
+<div class="figcap">四阶段依赖链：元数据 → 上界打分 → Top-K → 稀疏精确 attention；每阶段读取量逐级递减，关键路径为串行。</div></div>
+<h4>IPO 变化表</h4>
+<table><tr><th style="width:60px"></th><th>前</th><th>后</th></tr>
+<tr><td><b>Input</b></td><td>选择依据：历史注意力分数（H2O）/ 位置窗口（StreamingLLM）/ 单步丢弃决策（TOVA）；与当前 Q 脱耦或不可逆</td><td>选择依据：当前 q（d 维）+ 每页 (m, M)（2d 维/页）；无历史状态、每步重算</td></tr>
+<tr><td><b>Process</b></td><td>evict/保留决策在插入或历史阶段做出；H2O 还需 O(n²) 分数收集（与 FlashAttention 不兼容）</td><td>score = Σ_i max(q_i M_i, q_i m_i)（逐通道上界）→ RAFT Top-K → 页索引列表；前两层跳过</td></tr>
+<tr><td><b>Output</b></td><td>固定子集（跨 step 复用）→ 关键性翻转时漏选（Fig.4 召回率低）；passkey ≤10%（Table 1）</td><td>per-step 页索引集（K 页）→ 召回率贴近 full（Fig.4）；passkey 99–100%、LongBench 1/5–1/10 稀疏无损（Table 1, §4.2.3）</td></tr></table>
+
+<h3>技术点三：与 FlashAttention/FlashInfer 集成的稀疏 kernel</h3>
+<h4>架构视图（前 / 后）</h4>
+<div class="fig"><svg viewBox="0 0 960 280" width="960" height="280">
+<rect x="8" y="8" width="452" height="264" rx="10" fill="#fbfcfe" stroke="#d8e0e8"/>
+<text x="24" y="32" font-size="14" font-weight="700" fill="#0f5c8a">前：FlashInfer dense decode kernel</text>
+<rect x="28" y="52" width="400" height="40" rx="6" fill="#0f5c8a"/>
+<text x="38" y="76" font-size="11" fill="#fff">decode attention: 流式读全量 K/V（tile over L）</text>
+<rect x="28" y="100" width="400" height="34" rx="6" fill="#e2e8f0" stroke="#94a3b8"/>
+<text x="38" y="121" font-size="11">时延 ∝ L（内存搬运主导）; 32K → 数百 µs 级（Fig.9 Full 条）</text>
+<text x="28" y="158" font-size="11" fill="#b45309">IO-aware 分块已最优, 但读取集合 = 全量, 无选择余地</text>
+<text x="28" y="178" font-size="11" fill="#5b6b7c">H2O 类算法因需历史分数而无法套用该 kernel（§4.2.2）</text>
+<rect x="500" y="8" width="452" height="264" rx="10" fill="#fbfcfe" stroke="#d8e0e8"/>
+<text x="516" y="32" font-size="14" font-weight="700" fill="#0f5c8a">后：三 kernel 流水线（FlashInfer 扩展）</text>
+<rect x="516" y="50" width="130" height="40" rx="6" fill="#0f5c8a"/><text x="524" y="67" font-size="10" fill="#fff">K1 Estimation</text><text x="524" y="83" font-size="9" fill="#dbeafe">读元数据, ∝ L/S</text>
+<rect x="656" y="50" width="110" height="40" rx="6" fill="#16a34a"/><text x="664" y="67" font-size="10" fill="#fff">K2 Top-K</text><text x="664" y="83" font-size="9" fill="#dcfce7">RAFT, 5–10µs</text>
+<rect x="776" y="50" width="160" height="40" rx="6" fill="#c2661b"/><text x="784" y="67" font-size="10" fill="#fff">K3 Sparse Attention</text><text x="784" y="83" font-size="9" fill="#ffedd5">页索引 → paged load</text>
+<line x1="646" y1="70" x2="656" y2="70" stroke="#334155" marker-end="url(#arq4)"/>
+<line x1="766" y1="70" x2="776" y2="70" stroke="#334155" marker-end="url(#arq4)"/>
+<text x="516" y="112" font-size="11" fill="#16a34a">K3 = FlashInfer 原 attention + 稀疏加载索引（PageAttention 兼容）</text>
+<text x="516" y="130" font-size="11" fill="#16a34a">时延 ∝ B（预算）而非 L; 与 4-bit 量化（AWQ）正交叠加</text>
+<rect x="516" y="146" width="420" height="40" rx="6" fill="#eaf3f9" stroke="#0f5c8a"/>
+<text x="526" y="163" font-size="10">组合时延（32K, B=2048）: K1+K2+K3 = FlashInfer 的 1/7.03（Fig.9）</text>
+<text x="526" y="179" font-size="10">E2E: FP16 1.74× / 4-bit 2.23×（Fig.10, Ada 6000）</text>
+<text x="516" y="210" font-size="10" fill="#5b6b7c">变化组件: 新增 K1/K2 两个 kernel; K3 复用 FlashInfer 主循环仅改加载索引;</text>
+<text x="516" y="226" font-size="10" fill="#5b6b7c">短序列时 K1 吃不满带宽 → 收益渐近显现（Fig.8a）</text>
+<text x="516" y="250" font-size="10" fill="#5b6b7c">实现栈: CUDA 12.2 / RTX4090（kernel 评测）, NVBench + PyTorch profiler</text>
+<defs><marker id="arq4" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#334155"/></marker></defs>
+</svg>
+<div class="figcap">kernel 结构对比：不重写 attention 主循环，而是把"读哪些页"变成运行时索引——这是与 FlashInfer/PagedAttention/量化兼容的关键。</div></div>
+<h4>场景视图（前 / 后）</h4>
+<div class="scen"><div><h5>前：kernel 层无稀疏入口</h5><ul>
+<li>FlashInfer/FlashAttention 的 tile 调度假设连续 KV 区间；token 级不规则选择难以高效。</li>
+<li>算法论文（H2O/TOVA）无 kernel 实现，收益停留在 FLOPs/字节数的纸面估算（§4.3.3）。</li>
+<li>量化与稀疏各自为政，缺少组合评测。</li></ul></div>
+<div><h5>后：页级选择 = 索引列表</h5><ul>
+<li>Top-K 页索引直接作为 paged attention 的加载索引，选择粒度对齐硬件友好单位（页）。</li>
+<li>同精度口径下对 TOVA 3.82×（GovReport）/4.54×（TriviaQA）（Fig.11b）。</li>
+<li>与 AWQ 4-bit 叠加：E2E 2.23×（Fig.10b）。</li></ul></div></div>
+<h4>时序图：kernel 执行与内存搬运</h4>
+<div class="fig"><svg viewBox="0 0 960 240" width="960" height="240">
+<text x="20" y="22" font-size="13" font-weight="700" fill="#0f5c8a">GPU 时间轴（32K, S=16, B=2048 口径示意）</text>
+<text x="20" y="52" font-size="11" fill="#5b6b7c">FlashInfer</text>
+<rect x="130" y="38" width="640" height="26" rx="4" fill="#334155"/><text x="140" y="55" font-size="10" fill="#fff">dense attention: 读 2·M·L（全量 16GB 级 KV 的当步切片）</text>
+<text x="20" y="96" font-size="11" fill="#5b6b7c">Quest</text>
+<rect x="130" y="82" width="80" height="26" rx="4" fill="#0f5c8a"/><text x="136" y="99" font-size="10" fill="#fff">K1 估元数据</text>
+<rect x="212" y="82" width="14" height="26" rx="4" fill="#16a34a"/>
+<rect x="228" y="82" width="91" height="26" rx="4" fill="#c2661b"/><text x="234" y="99" font-size="10" fill="#fff">K3 稀疏 attn</text>
+<text x="330" y="99" font-size="10" fill="#16a34a">合计 = FlashInfer 的 1/7.03（Fig.9, PyTorch profiler）</text>
+<line x1="130" y1="126" x2="770" y2="126" stroke="#94a3b8"/>
+<text x="130" y="144" font-size="10" fill="#5b6b7c">搬运量对比: 全量 2ML vs Quest 2ML/S + 2MKS = 2ML·(1/S + KS/L)</text>
+<text x="130" y="162" font-size="10" fill="#5b6b7c">S=16, L=64K, B=KS=4K → 系数 1/16 + 1/16 = 1/8（§3.5 示例）</text>
+<text x="130" y="186" font-size="10" fill="#5b6b7c">K2 Top-K 位于 K1/K3 之间（图中窄条）: 仅搬运 L/S 个 score, 5–10µs</text>
+<text x="130" y="210" font-size="10" fill="#b45309">memory-bound 假设下加速比 ≈ 搬运缩减比; 短序列 K1 带宽未饱和 → 实测低于渐近值（Fig.8a）</text>
+</svg>
+<div class="figcap">执行时序：三段 kernel 串行；总时延由搬运量决定，故收益随 L/B 比值扩大。</div></div>
+<h4>IPO 变化表</h4>
+<table><tr><th style="width:60px"></th><th>前（FlashInfer dense）</th><th>后（Quest 三 kernel）</th></tr>
+<tr><td><b>Input</b></td><td>Q（1×d）+ 全量 K/V 页表（连续 tile 遍历）</td><td>Q + 元数据张量（L/S×2d）+ Top-K 页索引（K 个 int）+ K 页真实 KV</td></tr>
+<tr><td><b>Process</b></td><td>单 kernel：tile 化流式读全量 KV、在线 softmax；时延 ∝ L</td><td>K1 打分（∝ L/S）→ K2 Top-K（5–10µs）→ K3 以索引列表做 paged attention（∝ B）；控制流增加两次 kernel 间同步</td></tr>
+<tr><td><b>Output</b></td><td>精确 attention 输出；时延随 L 线性增长（32K 时单步 attention 数百 µs 级, Fig.9）</td><td>近似 attention 输出（softmax 仅覆盖选中页）；32K/B2048 时 attention 7.03×、E2E FP16 1.74× / 4-bit 2.23×（Fig.9/10）；同精度对 TOVA 3.82–4.54×（Fig.11b）</td></tr></table>
+
+<h2>6. 测试评估</h2>
+<h3>实验设置</h3>
+<ul>
+<li><b>模型</b>：LongChat-v1.5-7b-32k、Yarn-Llama-2-7b-128k（§4.1）。</li>
+<li><b>精度基准</b>：PG19（perplexity）、passkey retrieval（10K / 100K）、LongBench 六任务（NarrativeQA, HotpotQA, Qasper, TriviaQA, GovReport, MultifieldQA）；基线 H2O / TOVA / StreamingLLM；所有方法前两层不剪（§4.1）。</li>
+<li><b>效率硬件</b>：kernel 级 RTX4090 + CUDA 12.2（NVBench、PyTorch profiler）；端到端 NVIDIA Ada 6000（§4.3）。</li>
+<li><b>基线实现</b>：FlashInfer 原版 attention 作为 full-cache 基线；基线无 kernel 实现，效率对比为"同精度所需预算 → 用 FlashInfer 时延定性折算"（§4.3.3，作者自述口径）。</li>
+</ul>
+<h3>关键结果数字</h3>
+<table><tr><th>维度</th><th>数字</th><th>出处</th></tr>
+<tr><td>self-attention 加速</td><td>32K + 预算 2048：7.03×（vs FlashInfer）；预算 4096 口径堆叠加速 1.69×/2.92×/4.86× @8K/16K/32K</td><td>§4.3.1, Fig.9</td></tr>
+<tr><td>kernel 分解</td><td>Estimation 渐近 = FlashInfer 的 1/PageSize；Top-K 5–10µs（&lt;128K）；Approximate Attention 与 L 无关、= FlashInfer@seq=B</td><td>§4.3.1, Fig.8</td></tr>
+<tr><td>端到端</td><td>32K + 预算 2048：FP16 1.74×、4-bit（AWQ）2.23×（Ada 6000, 单 batch decode）</td><td>§4.3.2, Fig.10</td></tr>
+<tr><td>同精度效率</td><td>对 TOVA：GovReport 3.82×、TriviaQA 4.54×；NarrativeQA（平均上下文 24K）无损预算 TOVA 14K vs Quest 5K</td><td>§4.3.3, Fig.11</td></tr>
+<tr><td>passkey 精度</td><td>10K：Quest 65%@32 / 99%@64 / 100%@512+；基线 ≤8%。100K：88%@256 / 96%@1024 / 100%@2048；基线 ≤10%</td><td>§4.2.2, Table 1</td></tr>
+<tr><td>LongBench 精度</td><td>预算 1K 即接近 full；含前两层全量口径下六任务无损稀疏度 1/6, 1/6, 1/5, 1/10, 1/5, 1/6</td><td>§4.2.3, Fig.7</td></tr>
+<tr><td>PG19</td><td>预算 4096（≈1/8 长度）perplexity 与 full cache 重合</td><td>§4.2.1, Fig.6</td></tr>
+<tr><td>搬运量（理论）</td><td>加载比例 = 1/S + K·S/L（= 1/PageSize + K/PageNum）；S=16, L=64K, B=4K → 1/8</td><td>§3.5</td></tr>
+</table>
+<h3>收益来源归因</h3>
+<ul>
+<li><b>理论机制贡献</b>：decode 为 memory-bound ⇒ 加速比 ≈ 搬运缩减比（1/S + K·S/L）；页粒度使估计成本 = 1/S；Top-K 使 attention 成本 = B/L 量级且与 L 解耦。该机制预测"序列越长、预算占比越小，收益越大"，与 Fig.8/9 的单调趋势一致。</li>
+<li><b>实验观测贡献</b>：7.03× / 2.23× / 3.82× 为实测（profiler / 端到端计时）；其中 7.03× 与 Fig.9 箭头 4.86× 的口径差异来自预算（2048 vs 4096）与测量工具，引用时需带口径。</li>
+<li><b>精度侧收益来源</b>：query-aware（而非历史）准则 → 召回率贴近 full（Fig.4）→ passkey/LongBench 无损；"不删除只选择"是 100K passkey 100% 的必要条件（Table 1 的基线反例）。</li>
+<li><b>本文推导（单独声明）</b>：无新增推导；§3.5 公式与示例均为论文原文。</li>
+</ul>
+
+<h2>7. 应用场景与收益来源总结</h2>
+<table><tr><th>技术点</th><th>适用场景</th><th>收益来源（理论）</th><th>收益来源（论文实验数字）</th><th>代价与边界</th></tr>
+<tr><td>页级 min/max 摘要</td><td>长上下文（≥8K）decode；已用 PagedAttention 的服务栈；与量化叠加</td><td>元数据 = 2d/页 ⇒ 估计读取 = 全量 1/S；单调更新保证元数据始终合法</td><td>Estimation 时延渐近 1/PageSize（Fig.8a）；S=16, 64K, B=4K 搬运 1/8（§3.5）</td><td>页越大选择越粗；min/max 丢失页内分布 → 上界宽松（false positive 页）；前两层需全量</td></tr>
+<tr><td>query-aware 上界 + Top-K</td><td>长依赖任务（检索/QA/多轮）；预算受限的边缘/单卡部署</td><td>逐通道上界不漏报页内最大 q·k；无状态 per-step 重算可跟踪关键性翻转</td><td>召回率贴近 full（Fig.4）；passkey 100K 100%@2048（Table 1）；LongBench 1/5–1/10 无损（§4.2.3）</td><td>上界≠输出误差界：softmax 分母仅含选中页，无形式化输出误差证明（见 §8）；K 为固定超参</td></tr>
+<tr><td>FlashInfer 集成稀疏 kernel</td><td>单 batch/小 batch 长文本生成；与 AWQ 等量化共部署</td><td>memory-bound 下时延 ∝ 搬运量；索引化加载不改 attention 主循环</td><td>attention 7.03×（32K/B2048, Fig.9）；E2E 1.74×/2.23×（Fig.10）；同精度对 TOVA 3.82–4.54×（Fig.11b）</td><td>短序列 K1 带宽不饱和（Fig.8a）；prefill 不受益（仍全量 FlashAttention）；大 batch 下 KV 复用率变化未评测（单 batch 口径）</td></tr>
+</table>
+
+<h2>8. 局限与边界</h2>
+<h3>定位：training-free 的推理期近似，与原生稀疏模型（DSA/NSA）的区别</h3>
+<ul>
+<li><b>Quest 是推理期（inference-time）近似</b>：不改动权重、不做任何训练或微调，作用于任意预训练 dense 模型的 decode 阶段；稀疏是"本步不加载"，KV 全量保留，选择准则由 min/max 上界解析给出。</li>
+<li><b>原生稀疏模型（如 DSA、NSA 一类）把稀疏做进训练</b>：稀疏模式（选择/压缩索引）由可训练的 indexer 或训练目标决定，模型在预训练阶段就适应稀疏 attention；其选择质量来自学习而非解析上界，但代价是需要重新预训练/继续训练、改变模型本体，且稀疏粒度与索引器结构固定。</li>
+<li><b>取舍对比</b>：Quest 零训练成本、即插即用、与 PagedAttention/量化兼容，但选择准则为启发式上界、prefill 不受益；原生稀疏模型可端到端优化稀疏质量（含 prefill 侧压缩），但迁移成本与生态绑定高。两者正交：Quest 的页级选择可视为对"已训练 dense 模型"的部署期补偿。</li>
+<li><b>与 eviction 类的区别</b>：Quest 不删除 KV（信息可逆），H2O/TOVA/StreamingLLM 删除（不可逆）——这是 passkey 准确率差距的根源（Table 1）。</li>
+</ul>
+<h3>误差边界如何论证（以及没有论证什么）</h3>
+<ul>
+<li><b>已证明的部分</b>：对页内任意 Key 分量 K<sub>i</sub> ∈ [m<sub>i</sub>, M<sub>i</sub>]，若 Q<sub>i</sub> ≥ 0 则 Q<sub>i</sub>K<sub>i</sub> ≤ Q<sub>i</sub>M<sub>i</sub>；若 Q<sub>i</sub> &lt; 0 则 Q<sub>i</sub>K<sub>i</sub> ≤ Q<sub>i</sub>m<sub>i</sub>；故 U<sub>i</sub> = max(Q<sub>i</sub>m<sub>i</sub>, Q<sub>i</sub>M<sub>i</sub>) ≥ Q<sub>i</sub>K<sub>i</sub>，求和后 Σ U<sub>i</sub> ≥ 页内任意 token 的 softmax 前分数 q·k（§3.4）。即<b>页级上界对"页内最大原始分数"不漏报</b>。</li>
+<li><b>上界的用途是排序代理</b>：Top-K 按上界选页，保证"含高分 token 的页不会被系统性低估"，但不保证上界排序与真实排序一致（极值通道与 Q 不对齐的页可能被高估 → false positive，代价是多读页）。</li>
+<li><b>未证明的部分（论文未提供形式化输出误差界）</b>：① softmax 归一化分母只覆盖选中页，输出相对 full attention 的偏差无上界证明；② 误差沿层/沿 step 的累积无分析。论文的论证路线是经验性的：估计稀疏度与 oracle 贴合（Fig.3）、Top-10 召回率贴近 full（Fig.4）、PG19 perplexity 重合（Fig.6）、passkey/LongBench 无损（Table 1, Fig.7）。</li>
+<li><b>读者应如何外推</b>：在"注意力高度集中"的任务上该经验论证成立；对注意力分布平坦或需要全局加权平均的任务（如某些摘要/计数类），上界排序的 false positive/negative 影响需单独复测。</li>
+</ul>
+<h3>论文自述与可证伪的外推风险</h3>
+<ul>
+<li><b>评测口径</b>：端到端为单 batch（§4.3.2）；服务场景的大 batch（KV 跨请求共享读取）下收益未测。</li>
+<li><b>基线效率为定性折算</b>：基线无 kernel，其时延用 FlashInfer 在"同精度所需预算"下的时延代替，忽略其运行时开销（如 TOVA 的历史分数计算）（§4.3.3，作者自述）。</li>
+<li><b>前两层全量</b>：该选择来自 Fig.3 的经验观测；换模型族（如 MoE、MLA 架构）需重新测层间稀疏度。</li>
+<li><b>页大小/预算为超参</b>：S=16、K∈{512…4096} 为评测设定；S 增大降低元数据但粗化选择，论文未给联合调参曲线。</li>
+<li><b>prefill 不受益</b>：material 部分仍用全量 FlashAttention（§4.2.3），长 prompt 的首 token 时延不变。</li>
+<li><b>RoPE/位置效应</b>：min/max 在 RoPE 旋转后的 K 上维护；位置外推场景（超出训练长度）下元数据语义未讨论。</li>
+</ul>
+
+<h2>9. 参考</h2>
+<ul>
+<li>J. Tang*, Y. Zhao*, K. Zhu, G. Xiao, B. Kasikci, S. Han. <i>Quest: Query-Aware Sparsity for Efficient Long-Context LLM Inference.</i> ICML 2024 (PMLR 235). arXiv:2406.10774. <a href="https://arxiv.org/abs/2406.10774">https://arxiv.org/abs/2406.10774</a></li>
+<li>代码：<a href="https://github.com/mit-han-lab/Quest">https://github.com/mit-han-lab/Quest</a>（基于 FlashInfer 的 CUDA kernel）</li>
+</ul>
+
+</div></div></body></html>
