@@ -84,19 +84,43 @@ git config core.hooksPath .githooks
 
 本轮升级为 v2 完整详解的既有归档（原索引条目仍有效）：Pond/Tigon/Duhu（旧版 7 章重写为 10 章）；Semantic OS（12K stub → 396K 全文核验版）；FederatedCoherence（77K/1 图 → 760K/5 图 6 SVG）；QPExhaustion（185K/4 图 → 836K/14 图）；Internet-for-KV（393K/2 图 → 632K/3 图 6 SVG）；TrEnv-X（138K → 624K v2）；RDMASyncGuidelines（59K → 484K v2）。
 
-**缺原始论文、已移出交付范围的归档（3 篇）**：Stellar（SIGCOMM'25，DOI 10.1145/3718958.3750539，ACM DL 返回 403）、Falcon（SIGCOMM'25，DOI 10.1145/3718958.3754353，ACM 标记 Open Access 但 DL 仍 403，目录内曾以 OCP 规范 v1.1 原文作 P0 机制依据补偿）、Anemoi（IEEE TPDS 36(11):2310–2324，DOI 10.1109/TPDS.2025.3597149，IEEE 付费墙、OpenReview 亦 403）。这 3 篇经 arXiv、ACM DL、IEEE Xplore、OpenReview、Semantic Scholar 多渠道复核仍无可得原文，其报告与单页只能基于摘要、规范原文等二手证据写成，不满足本仓库「三件套」要求，已连同分析移至仓库外 `_deferred_no_pdf/`（保持 `papers/<venue>/<year>/<slug>/` 结构）暂存，本仓库不保留其目录与索引条目。**处置原则：获取不到原文的一律不推送；能获取到原文且属本方研究范围的，按正式管线深度重做后再推送。**
+**缺原始论文、已移出交付范围的归档（1 篇）**：Anemoi（*Rethinking Virtual Machines Live Migration for Memory Disaggregation*，IEEE TPDS 36(11):2310–2324，2025-08-18 在线、2025-11 见刊，DOI 10.1109/TPDS.2025.3597149；前驱会议版为 IEEE CLUSTER 2023，DOI 10.1109/CLUSTER52292.2023.00020）。该文**无 arXiv 预印本**，IEEE Xplore 与 computer.org CSDL 均为订阅墙，OpenReview 返回 403，作者主页与 Semantic Scholar / OpenAlex / Unpaywall 均未登记开放副本，确属不可得。其报告与单页只能基于摘要写成（报告内已显式标注"摘要核验级：本文基于摘要与公开材料，数字未经原文核验"），不满足本仓库「三件套」要求，已连同分析移至仓库外 `_deferred_no_pdf/` 暂存，本仓库不保留其目录与索引条目。**处置原则：获取不到原文的一律不推送；能获取到原文的，按正式管线深度重做后再推送。**
 
-**2026-11-16 复核修正**：上述"不可得"结论中有两条经实测**并不成立**——Narwhal 与 vldb26-tdc 均为 PVLDB 开放获取论文，官方 PDF 已分别从 `https://www.vldb.org/pvldb/vol19/p4466-zhou.pdf`（14 页，2,032,420 B）与 `https://www.vldb.org/pvldb/vol19/p127-zhou.pdf`（14 页，3,243,640 B）成功下载，首页标题已逐字核验，存于 `_deferred_no_pdf/obtained_pdfs/`；其中 Narwhal 已据此重做并回归归档（见下），vldb26-tdc 属他人既有归档，原文留存待原作者处置。原记录"Narwhal OA=CLOSED""vldb.org 超时"有误，原因应为未直接尝试 PVLDB 的 `vol<卷>/p<起始页>-<第一作者姓>.pdf` 规范链接。其余 4 篇经 arXiv、ACM DL、IEEE Xplore、OpenReview、Semantic Scholar 多渠道复核，**均无 arXiv 预印本**（属 ACM/IEEE/USENIX 会议与期刊正式发表、作者未上传 arXiv 的类型），ACM DL 与 OpenReview 在本环境一律返回 403。
+**2026-11-16 / 11-17 两轮复核：原判"不可得"的 6 篇中 5 篇已取得原文**。先前"渠道返回 403 故不可得"的结论**大多不成立**，逐篇复核结果如下：
+
+| 论文 | 原文来源 | 规格 |
+| --- | --- | --- |
+| Narwhal | PVLDB 开放获取，`vldb.org/pvldb/vol19/p4466-zhou.pdf` | 14 页 / 2,032,420 B |
+| vldb26-tdc | PVLDB 开放获取，`vldb.org/pvldb/vol19/p127-zhou.pdf` | 14 页 / 3,243,640 B |
+| Stellar | 一作主页自存档，`ennanzhai.github.io/pub/sigcomm25-stellar.pdf` | 14 页 / 1,252,708 B |
+| Falcon | ACM DL 官方 PDF（CC-BY），人工浏览器过 Cloudflare 后下载 | 16 页 / 2,521,909 B |
+| zBuffer | ACM DL 官方 PDF，人工浏览器过 Cloudflare 后下载 | 13 页 / 1,876,512 B |
+| atc26-cxl-era-kv | ACM DL 官方 PDF（CC BY 4.0 金色 OA），人工下载 | 15 页 / 3,223,660 B |
+| Anemoi | **确属不可得**：IEEE 订阅墙、无 arXiv、无任何开放副本 | — |
+
+5 份 PDF 均已逐份校验：文件头为 `%PDF-`、页数达标、`metadata.title` 与首页题名逐字匹配、DOI 水印存在（此前 `ppopp26-zbuffer` 目录曾被存入一个 5,696 B 的 Cloudflare 人机验证页冒充 `paper.pdf`，故此项校验为必需）。原记录的三处错误：① "Narwhal OA=CLOSED""vldb.org 超时"有误，PVLDB 正确链接格式是 `vol<卷>/p<起始页>-<第一作者姓>.pdf`；② "ACM DL 403 故不可得"有误，403 是 Cloudflare 对**自动化客户端**的拦截，人工浏览器可正常下载，Falcon 与 Stellar 在 OpenAlex / Semantic Scholar 中本就登记为 OA；③ Stellar 另有作者主页自存档，此前未检索到。6 篇均**无 arXiv 预印本**（属 ACM/IEEE 正式发表、作者未上传 arXiv 的类型），这一点原记录正确。
 
 **Narwhal 已用原文重做并回归归档**：按 paper-analysis 正式管线产出**深度详版**（6 章 9 图：背景与问题 / 核心洞察 4 节 / 具体设计 4 节 / 测试评估 / 相关工作与定位 4 节 / 总结与启示），`build_report.py` exit=0、`audit_report.py` **0 ERROR**、3 WARN（图内子标题与同页图堆叠的几何提示，已看图裁决），`onepage` 字数红线全部合规（headline 60、problem 58、insights 38/39/39/38、图注 13/15/16/12、os_inspiration 76）。报告如实标注了论文自述的证据边界：§7.2 的五算法对比是**用 800+ pod、14 天生产运行时数据做的回放模拟**而非在线实测，§7.4 采用**合成指数访问模型**且论文自称该结果是局部性余量的"保守下界"，图 5(b) 是**特意选取**的重远端用量生产实例；基线公平性亦已注明（`r=1.0` 是本文类型感知机制自身的消融，云盘与单租户 PACE 分别是 AnalyticDB 原生 L3 回退层与 Narwhal 自身组件的消融，全文无与 Fastswap/Pond 等外部远端内存系统的端到端生产对照）。原先仅基于摘要的报告已废弃。归档于 [papers/pvldb/2026/narwhal](papers/pvldb/2026/narwhal)。
 
-**仍留在库内、缺 `paper.pdf` 的归档（3 个，均为本次交付之前由他人归档，按「不轻易修改他人历史归档」原则保持原状）**：
+**5 篇取得原文后按正式管线重做（2026-11-17）**：Stellar、Falcon、zBuffer、atc26-cxl-era-kv、vldb26-tdc-temporal-community 全部重做为深度详版（6 章；选图 14 / 14 / 14 / 12 / 14 张），`build_report.py` 退出码均为 **0**、`audit_report.py` **0 ERROR**（WARN 分别 6 / 9 / 4 / 0 / 5 条，均为 ACM 双栏版式下"图注在图下方、同栏相邻 caption 距离过近"触发的几何启发式误报，以及表格内容已全文转录后图无增量信息的放行项，已逐张看图裁决），`onepage` 字数红线全部合规。5 份报告均给出了完整数字溯源表（数值 → `paper.txt` 行号 → 原文片段），关键数字已逐条复核。
 
-- `papers/atc/2026/atc26-cxl-era-kv`（perfectwcy，`cfe27f4`；ATC'26 论文尚未上 USENIX 站点、DOI 未生效）——本次交付所含的早期提交曾升级其报告（+468/−60），但升级时并无原文可供核验；已按「不轻易修改他人历史归档」原则**回退为 perfectwcy 归档时的原版**（`git checkout 2a47272 -- <path>`），相对压缩基点净变化为零。其缺 `paper.pdf` 属既有历史状态，留待原文可得后再处理。
-- `papers/vldb/2026/vldb26-tdc-temporal-community`（perfectwcy，`cfe27f4`）——实为 PVLDB 19(2):127–140，DOI 10.14778/3773749.3773753，原文已下载（见上）。补齐 `paper.pdf` 并按正式管线重做后即可闭合；该目录亦未在下方索引登记，属既有遗漏。
-- `papers/ppopp/2026/ppopp26-zbuffer`（perfectwcy，`cfe27f4`；PPoPP 2026，DOI 10.1145/3774934.3786426）——该目录原本只有 report + onepage 两件；本次交付之前的提交曾存入一个 5,696 B 的 `paper.pdf`，经核验其内容是 Cloudflare 人机验证页（`<title>Just a moment...</title>`）而非论文，会让只检查文件存在性的 `scripts/check_pr.sh` 误判通过。**该伪文件已删除**，目录恢复为原两件套状态。其报告正文约 1.3 万字符，系在无原文条件下写成，ACM DL 返回 403 且无 arXiv 副本，暂无法回溯核验，引用其结论时须注意。
+重做过程查出并纠正了旧版（均系无原文条件下写成）的以下实质错误，逐条记录以便原作者复核：
 
-**教训**：`check_pr.sh` 只校验 `paper.pdf` 是否存在，不校验其是否为有效 PDF，因此"下载失败但把错误页存成 paper.pdf"会静默通过门禁。归档时应校验文件头为 `%PDF` 且体积合理（全库 213 个 `paper.pdf` 已按此复扫，除上述已删除的 1 个外全部为有效 PDF）。
+- **atc26-cxl-era-kv 出处与作者双错**。旧记 "USENIX ATC 2026"，实为 **ACM SIGOPS ATC '26**（pp.691–705，CC BY 4.0）。USENIX ATC 已于 ATC '25 之后停办（sunset），ATC 自 2026 年起转由 ACM SIGOPS 主办并以 ACM 开放获取出版，故 DOI 前缀 `10.1145` 自洽；`usenix.org/conference/atc26` 返回 404，正确会议页为 `sigops.org/s/conferences/atc/2026/accepted.html`。旧记作者 "…hao（UCSD）" 实为 **Jishen Zhao**（另两位 Theodore Michailidis、Steven Swanson，三人均 UCSD）；ATC'26 名单里的 Dongdong Hao（厦门大学）属另一篇论文，疑为混淆来源。
+- **atc26-cxl-era-kv 三处数字缺口径**。"吞吐较 redis 高 1–2 个数量级"仅在**单线程**成立（1.5×10³ 与 4×10³ KTPS 对 redis 的 10–18 KTPS，L1058–1063），80 线程下为 **30–90×**（L1066），基线是 YCSB-C 单线程 redis；"分层较 AutoNUMA/TPP 提升至 30%"是**上界**（up to 30%，L1207），较不分层仅 **6–10%**（L1205–1207）；"总内存省 40–62%"原文确有（L1144–1145）但系 SET/GET 微基准 128 B 值口径，旧版未注明。另查明 CBC 与 HybridTier **从未同机对比**（HybridTier 因画像器硬编码 PEBS、CXL 内存无法识别为 NUMA 节点而改在 Optane PMEM 服务器上跑，L1169–1180；L1281–1285 仅为"假设"），且论文未报告 CXL 设备型号/容量/通道数，结论外推受限。实验平台确认为**真实 CXL 1.1 硬件**（Linux kernel 6.11.5、128 GiB DDR5，L964–966 与表 3），**非 NUMA 模拟**。
+- **Falcon 机制依据用错来源**。旧版以 OCP Falcon 规范 v1.1 作为 P0 优先级流控等机制的依据，但论文与规范存在 **9 处实质差异**，最关键三处：可编程引擎论文称 **FAE**、规范称 **RUE**（规范全文无 FAE）；丢包恢复论文用 **RACK-TLP**、规范仅 OOO-distance + recency + 每包定时器；ACK 论文用**单一 128-bit bitmap**、规范为 BACK/EACK 三 bitmap（64/128）。规范 Rev1.1 生效于 2026-05，**晚于** SIGCOMM'25，含论文之后的演进，不可反推论文。新版一律以论文为准并单列差异清单；另注意论文评估**全部为 testbed + 仿真，无生产 fleet 实测**，且附录明确标注"has not been peer-reviewed"（L2959），附录节点规模（32）与图注（8 / 2）不一致（L3018 vs L3050/L3077）。
+- **zBuffer 三处数字错误 + 两处无据外推**。旧 headline "P99 降 21%（Masstree）"实为 **Raft 中位时延**对 eRPC+Protobuf 的降幅（L1701–1702），Masstree 正文值是 **24.2% / 34.8%**（L1805–1806）；"eRPC+FB/PB 比 eRPC 往返多 0.4/0.8 µs"**基线写反**（原文增量基线是 zRPC 往返，L1347–1349）；"快 7×"缺口径，实为 **Tree-5 对象序列化+反序列化时间比**（325 vs 2292 ns，L1314–1315），**非吞吐**。"CPU 周期 13.8%"是论文自述值（L1317–1318），但按表 1 算得 747/5271 ≈ **14.2%**，论文内部不一致，新版并列标注。无据外推两处：HydraRPC / RPCool 对照与"HotOS'21 愿景→完整工程化"定位，论文均未如此表述。
+- **TDC 四处实错 + 四处无据外推**。SL 数据集 distinct duration 旧记 1.12 实为 **1.29**；"10–20 倍"实为 **5.6–20.2×**；date 旧记 2026-08 实为 **PVLDB 19(2), 2025**；"20 min"旧版归给朴素算法，原文指的是 **ONCE**。无据外推：加入 TANNS / SeRF / TiGER 对照（原文 Related Works 无）、把 top-k 当论文局限（原文未提）、"FL 单查询秒级"（原文无此结论，读图约 10⁴ ms）、Jim Gray 图的具体年数（正文无数）。另查出**论文自身**口径不一致：摘要与 §1 称 "ten" 个数据集而实验章为 **13** 个（L70/L419/L431 vs L1658）；"10×" 在 DP 数据集上不成立（L1738 vs L2321，624.5 < 749.2）；正文一处索引体积误标 EN/SL（L1736–1738）。旧版图槽位另有 tab3/fig9、tab4/fig12 重复裁剪与 tab5/tab6 缺失，新版已补裁。
+- **Stellar 论文内部口径不一致**（新版并列标注，未擅自取舍）。**30×**（L855）与 **15×**（L36、L173、L1110）并存；容器 pin 耗时 **390 s**（L581）与图 6 数据标签 **305 s**（L1091）并存；线上"平均提速 **14%**"（L175）与实验"平均 **6%** / 最高 **14%**"（L1861–1862）并存。另收录论文自述的生产事故链（PVDMA 五步越轨，L887–955）与多项负面结果：TCP 路径约 5% 损失（L768–770）、flowlet 对 RDMA 无效仅留给旧集群（L1310–1314）、自适应路由因监控诊断困难被弃用（L1326–1331）、path-aware 喷洒无显著优势（L1960–1963）、per-path CC 从 128 降到 4（L1977–1980）、reranking 仅 +0.72%（L1855–1856）。
+
+**库内缺 `paper.pdf` 的归档已清零**：此前 3 个（`atc26-cxl-era-kv`、`ppopp26-zbuffer`、`vldb26-tdc-temporal-community`，均为 perfectwcy 于 `cfe27f4` 归档）现已全部取得官方原文并按正式管线重做，三件套齐全；`vldb26-tdc-temporal-community` 此前未在索引登记的遗漏一并补上。三篇旧版报告系在无原文条件下写成（其中 zBuffer 旧版正文仅约 1.3 万字符，同批正式管线报告通常 2–4 万），已被重做版替换。**这三篇属他人既有归档，改动理由与纠错内容已逐条记录于上，便于原作者复核与回退。**
+
+**仍留在库内、缺 `paper.pdf` 的归档（0 个）**：
+
+
+**教训一（门禁）**：`check_pr.sh` 只校验 `paper.pdf` 是否存在，不校验其是否为有效 PDF，因此"下载失败但把错误页存成 `paper.pdf`"会静默通过门禁——`ppopp26-zbuffer` 目录就曾被存入一个 5,696 B 的 Cloudflare 人机验证页（`<title>Just a moment...</title>`）冒充论文，已删除。归档时应校验文件头为 `%PDF-` 且页数合理（全库 **218** 个 `paper.pdf` 已按此复扫，全部为有效 PDF）。
+
+**教训二（可得性判定）**：**"渠道返回 403"不等于"原文不可得"**。ACM DL 的 403 是 Cloudflare 对自动化客户端的拦截，人工浏览器可正常下载；OpenAlex / Semantic Scholar 登记为 OA 的条目尤其应当人工复核一次。本轮原判"不可得"的 6 篇中 5 篇最终取得原文，仅 Anemoi（IEEE 订阅墙且无任何开放副本）确实无法获取。判定"不可得"前必须走完：DOI 落地页 → 作者主页/课题组 publication 页 → OpenAlex/S2/Unpaywall 的 `openAccessPdf` → 会议官方 program 页 → 出版社规范链接格式（PVLDB 为 `vol<卷>/p<起始页>-<第一作者姓>.pdf`）→ 人工浏览器直取。
 
 ### 2026-11-06 KVC/UB 调研证据基线补齐（18 篇新归档）
 
@@ -160,7 +184,7 @@ git config core.hooksPath .githooks
 
 依据《RPC 综合分析与长期演进的论文及工程来源目录》做全量交叉审阅：书目共 **60 学术文献 + 1 历史引用 + 74 工程/标准条目**（工程条目为协议规范与开源库，不属论文归档范畴）。
 
-**覆盖度终态**：61 条学术/历史条目中 **56 条在库归档**（本轮新增 33 篇 + 既有 24 篇 + RpcNIC 题名差异 1 篇 = 58 条，其中 Falcon、Stellar 后因缺 `paper.pdf` 移出交付范围，见上文），**5 条因 PDF 不可得而暂缺**，74 条工程/标准条目不属归档范畴。核查方式为解析书目表 →遍历全库 220 份归档报告标题 →归一化模糊匹配，未匹配项逐条人工裁决。
+**覆盖度终态**：61 条学术/历史条目中 **60 条在库归档**、**仅 1 条（Anemoi）暂缺**。2026-11-16 曾记录为"56 条在库、5 条因 PDF 不可得而暂缺"（Stellar、Falcon、Anemoi、Narwhal、atc26-cxl-era-kv），经 11-16/17 两轮复核其中 4 条已取得原文并按正式管线重做回归（见上文），仅 Anemoi 因 IEEE 订阅墙且无任何开放副本仍暂缺。74 条工程/标准条目不属归档范畴。核查方式为解析书目表 →遍历全库 220 份归档报告标题 →归一化模糊匹配，未匹配项逐条人工裁决。
 
 **质量保障**：33 篇全部走 paper-analysis 正式管线，渲染自检 `audit_report.py` 全部 exit=0（0 ERROR），并经图片审阅与两轮独立内容审阅修订，详见本节末「质量审阅结论」。
 
@@ -340,7 +364,7 @@ git config core.hooksPath .githooks
 | OdinANN: Direct Insert for Consistently Stable Performance in Billion-Scale Graph-Based Vector Search | FAST 2026 | 图向量检索 · 十亿级动态更新 · 直接插入免全量重建 · 稳定尾延迟 | [papers/fast/2026/fast26-odinann](papers/fast/2026/fast26-odinann) |
 | SolidAttention: Low-Latency SSD-based Serving on Memory-Constrained PCs | FAST 2026 | SSD KV 服务 · 内存受限 PC 端 · 低延迟 · 稀疏注意力 | [papers/fast/2026/fast26-solidattention](papers/fast/2026/fast26-solidattention) |
 | DistVS: Large-scale Vector Search with Compute-Memory Disaggregation | NSDI 2026 | 向量检索 · 计算内存解耦 · 大规模 · 近存计算 | [papers/nsdi/2026/nsdi26-distvs](papers/nsdi/2026/nsdi26-distvs) |
-| Building Memory Efficient Key-Value Stores in the CXL Era | ATC 2026 | CXL KV 存储 · 内存效率 · 分层键值 · 免额外拷贝（缺 `paper.pdf`，见上文遗留项） | [papers/atc/2026/atc26-cxl-era-kv](papers/atc/2026/atc26-cxl-era-kv) |
+| Building Memory Efficient Key-Value Stores in the CXL Era（CBC） | **ACM SIGOPS ATC '26**, pp.691–705 | UCSD（Michailidis / Swanson / Jishen Zhao）· keyless 2 MiB 页 4 槽布谷鸟索引（24 B 条目）· KV 专用内存分层（位图 → 摘要缓冲 → 互换）· 真实 CXL 1.1 硬件（Linux 6.11.5、128 GiB DDR5）· 总内存省 40–62%（SET/GET 128 B 微基准口径）· 单线程吞吐较 redis 高 1–2 个数量级、80 线程为 30–90× · 分层较 AutoNUMA/TPP 最高好 30%、较不分层 6–10% | [papers/atc/2026/atc26-cxl-era-kv](papers/atc/2026/atc26-cxl-era-kv) |
 
 ### ICLR / ICML / NeurIPS / MLSys
 
@@ -360,6 +384,8 @@ git config core.hooksPath .githooks
 | Connecting 100K+ GPUs: Building the Communication Stack for Large-Scale LLM Training | SIGCOMM 2026 | Meta 10 万+ GPU 通信栈 · NCCLX/CTran · DQPLB · 初始化 11× · 跨楼宇 RoCE | [papers/sigcomm/2026/connecting-100k-gpus](papers/sigcomm/2026/connecting-100k-gpus) |
 | KVServe: Service-Aware KV Cache Compression for Communication-Efficient Disaggregated LLM Serving | SIGCOMM 2026 | KV 通信压缩 · 服务感知在线选型 · 贝叶斯剖析 · 上下文 bandit · PD/KV 分离 | [papers/sigcomm/2026/kvserve](papers/sigcomm/2026/kvserve) |
 | UBEP: Re-architecting Expert Parallelism Communication Library for Production Superpods | SIGCOMM 2026 | RPC 加速 · MoE All-to-All 重构 · 内核分解 · Data-as-Flag 同步 · 层级 token 调度 | [papers/sigcomm/2026/ubep](papers/sigcomm/2026/ubep) |
+| Alibaba Stellar: A New Generation RDMA Network for Cloud AI | SIGCOMM 2025, pp.453–466 | 阿里云生产 400G RDMA 虚拟化框架（FPGA RNIC 部署逾一年）· vStellar + SF 去 SR-IOV · PVDMA 按需 pin 消除 390 s 冷启动 · eMTT 消除 MTT 冗余（每 VF 63 队列 × 5000 MTU 占 2.4 GB）· 128 路径 OBS + 短 RTO（250 µs）· 容器初始化降 15×、交换机队列长度降 90%、训练平均提速 14%、RDMA 吞吐 +1.37% | [papers/sigcomm/2025/stellar](papers/sigcomm/2025/stellar) |
+| Falcon: A Reliable, Low Latency Hardware Transport | SIGCOMM 2025, pp.248–263 | Google 200G 硬件传输层（CC-BY 开放获取）· 机制在硬件 / 策略在软件（FAE 可编程引擎）· bitmap SACK（128-bit）+ RACK-TLP · fcwnd/ncwnd 双窗口 · 拥塞感知多路径 · on-NIC 资源划分防死锁 + DT 动态背压 · 120 Mops/s 峰值、拥塞下时延最高低 8×、丢包 goodput 最高高 65% · 代价 die +5–6% / 功耗 +3–4% | [papers/sigcomm/2025/falcon](papers/sigcomm/2025/falcon) |
 | Beluga: A CXL-Based Memory Architecture for Scalable and Efficient LLM KVCache Management | SIGMOD 2026 | CXL 2.0 交换机 · 内存语义访问（load/store） · 软件缓存一致性 · KVCache 池化 · DAX/mmap | [papers/sigmod/2026/beluga](papers/sigmod/2026/beluga) |
 | High-Throughput, Cost-Effective Billion-Scale Vector Search with a Single GPU（GustANN） | SIGMOD 2026 | 图向量检索 · 单 GPU 十亿级 · CPU 辅助传输 · pivot 图负载均衡 · QPS/$ 性价比 | [papers/sigmod/2026/gustann](papers/sigmod/2026/gustann) |
 | CMANNS: GPU-Accelerated Graph Index Construction for ANNS via Compute–Memory Disaggregation | SIGMOD 2026 | 图索引构建 · 计算内存分解 · Tensor Core GEMM · 双缓冲流水线 · 片上局部性 | [papers/sigmod/2026/cmanns](papers/sigmod/2026/cmanns) |
@@ -380,6 +406,7 @@ git config core.hooksPath .githooks
 | GPU-Native Approximate Nearest Neighbor Search with IVF-RaBitQ: Fast Index Build and Search | VLDB 2026 | 图向量检索 · IVF+RaBitQ 量化 · 1-bit 码即计算格式 · 融合内核 · 已入 cuVS | [papers/vldb/2026/ivfrabitq-gpu](papers/vldb/2026/ivfrabitq-gpu) |
 | Timestamp Approximate Nearest Neighbor Search over High-Dimensional Vector Data（TANNS） | ICDE 2025 | 时间戳 ANNS · 时间戳图 · 历史邻居树 · 时间局部性 · 版本化索引 | [papers/icde/2025/tanns](papers/icde/2025/tanns) |
 | TGL: A General Framework for Temporal GNN Training on Billion-Scale Graphs | PVLDB 2022 | 时序图神经网络 · 十亿级时序边 · Temporal-CSR · 随机分块调度 · 多 GPU 训练 | [papers/pvldb/2022/tgl](papers/pvldb/2022/tgl) |
+| Effective Durable Community Search in Large Temporal Graph（TDC） | PVLDB Vol.19 No.2, pp.127–140（2025） | CUHK-Shenzhen（Yingli Zhou / Yige Jiang 共同一作，Yixiang Fang 通讯）· 时序持久社区搜索 · ASF/ASFIC 近似算法 · ATG/ATGIC 索引（核单调合并）· 较在线算法最快快 5 个数量级、较 BIT 快 3 个数量级 · 13 个真实时序图验证（约 50% 场景 ASF 会 OOM） | [papers/vldb/2026/vldb26-tdc-temporal-community](papers/vldb/2026/vldb26-tdc-temporal-community) |
 | PetPS: Supporting Huge Embedding Models with Persistent Memory | VLDB 2023 | 参数服务器 · PM 哈希索引（单次介质读） · NIC DMA 聚合 · 快手生产 TCO −30% | [papers/vldb/2023/petps](papers/vldb/2023/petps) |
 
 ### IPDPS
@@ -418,7 +445,7 @@ git config core.hooksPath .githooks
 | Demystifying NVSHMEM: A System-Level Analysis on Symmetric Memory and Device-Initiated Operations | arXiv 2026（2606.05951） | 对称堆（VA 预留+按需提交）· 偏移寻址 Eq.1 · fast/slow 双路径 · 四象限测量协议 · DeepEP 案例 · UBVA 对称段对标 | [papers/arxiv/2026/demystifying-nvshmem](papers/arxiv/2026/demystifying-nvshmem) |
 | TraCT: Disaggregated LLM Serving with CXL Shared Memory KV Cache at Rack-Scale | arXiv 2025（2512.18194） | CXL 共享内存 KV · P/D 免传输所有权交接 · 两层锁 + clflush 可见性 · 真器件 640ns/10.1GB/s · TTFT 9.83× | [papers/arxiv/2025/tract-cxl-shared-memory-kv](papers/arxiv/2025/tract-cxl-shared-memory-kv) |
 | SwiftEP: Accelerating MoE Inference with Buffer Fusion and TMA Offloading | NSDI 2026 | MoE prefill 通信库 · RDMA/NVLink buffer fusion 真零拷贝 · WQE 合并 + QP 并行 · TMA offload 释放通信 SM · 带宽较 DeepEP 至 +119.7% | [papers/nsdi/2026/nsdi26-swiftep](papers/nsdi/2026/nsdi26-swiftep) |
-| zBuffer: Zero-Copy and Metadata-Free Serialization for Fast RPC with Scatter-Gather Reflection | PPoPP 2026 | 免序列化 RPC · C++ 编译期静态反射 · 原位反序列化 · 免 metadata（比 Cornflakes 快至 7×、周期 13.8%）· zRPC 较 eRPC 吞吐 +62% | [papers/ppopp/2026/ppopp26-zbuffer](papers/ppopp/2026/ppopp26-zbuffer) |
+| zBuffer: Zero-Copy and Metadata-Free Serialization for Fast RPC with Scatter-Gather Reflection | PPoPP '26, pp.342–354 | 免 metadata 零拷贝序列化 · C++ 编译期静态反射 + NIC scatter-gather · 包头/数据双环缓冲 · Tree-5 序列化+反序列化时间比 Cornflakes 快 7×（325 vs 2292 ns，非吞吐）· CPU 周期 13.8%（论文自述；按表 1 算得 14.2%）· Masstree p99 −24.2%/−34.8%、吞吐 +61.9% · Raft 中位时延 −12%/−21% | [papers/ppopp/2026/ppopp26-zbuffer](papers/ppopp/2026/ppopp26-zbuffer) |
 
 ### arXiv 预印本
 
